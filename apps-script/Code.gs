@@ -1,9 +1,11 @@
 /**
- * Girls Hub — Apps Script backend (v1, 2026-12-09)
+ * Girls Hub — Apps Script backend (v1.1, 2026-12-09)
  * Bound to a Google Sheet. The GitHub page talks to this through the web app URL.
  *
  * SETUP
  * 1. Make a new Google Sheet named "Girls Hub". Extensions → Apps Script. Paste this file as Code.gs.
+ *    (If Apps Script won't open from the sheet because several Google accounts are signed in,
+ *    make a standalone project at script.google.com and put the sheet's ID in SHEET_ID below.)
  * 2. Run setup() once (approve the permissions). It makes the tabs, default settings,
  *    a "Girls Hub Photos" Drive folder, and an Owner member with PIN 1234. Change that PIN in the Members tab.
  * 3. Deploy → New deployment → Web app. Execute as: Me. Who has access: Anyone.
@@ -11,6 +13,11 @@
  * 5. Add people in the Members tab (Name, PIN, Role) or from the site's Settings → People.
  *    Roles: owner, grownup (can approve and moderate), member.
  */
+
+/* Leave blank when the script is bound to the sheet (Extensions → Apps Script).
+   For a standalone script, put the Girls Hub sheet's ID here (the long part of its URL). */
+const SHEET_ID = '';
+function book_() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActive(); }
 
 const TABS = {
   Settings: ['Key', 'Value'],
@@ -30,7 +37,7 @@ const DEFAULTS = {
 
 /* ---------- one-time setup ---------- */
 function setup() {
-  const ss = SpreadsheetApp.getActive();
+  const ss = book_();
   Object.keys(TABS).forEach(name => {
     let sh = ss.getSheetByName(name);
     if (!sh) sh = ss.insertSheet(name);
@@ -54,7 +61,7 @@ function setup() {
   const ver = SpreadsheetApp.newDataValidation().requireValueInList(['friends', 'kids', 'family'], true).build();
   const sRows = ss.getSheetByName('Settings').getDataRange().getValues();
   sRows.forEach((r, i) => { if (r[0] === 'version') ss.getSheetByName('Settings').getRange(i + 1, 2).setDataValidation(ver); });
-  SpreadsheetApp.getUi && Logger.log('Girls Hub is set up. Change the Owner PIN in the Members tab, then deploy as a web app.');
+  Logger.log('Girls Hub is set up. Change the Owner PIN in the Members tab, then deploy as a web app.');
 }
 
 /* ---------- web app ---------- */
@@ -209,7 +216,7 @@ function savePhoto_(dataUrl, who) {
 }
 
 /* ---------- sheet helpers ---------- */
-function sheet_(name) { return SpreadsheetApp.getActive().getSheetByName(name); }
+function sheet_(name) { return book_().getSheetByName(name); }
 function table_(name) {
   const v = sheet_(name).getDataRange().getValues();
   const h = v.shift() || [];
