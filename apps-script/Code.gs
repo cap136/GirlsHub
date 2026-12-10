@@ -1,5 +1,5 @@
 /**
- * Girls Hub — Apps Script backend (v1.1, 2026-12-09)
+ * Girls Hub — Apps Script backend (v1.2, 2026-12-09)
  * Bound to a Google Sheet. The GitHub page talks to this through the web app URL.
  *
  * SETUP
@@ -10,7 +10,9 @@
  *    a "Girls Hub Photos" Drive folder, and an Owner member with PIN 1234. Change that PIN in the Members tab.
  * 3. Deploy → New deployment → Web app. Execute as: Me. Who has access: Anyone.
  * 4. Copy the web app URL into API_URL at the top of index.html on GitHub (or paste it on the site's setup screen).
- * 5. Add people in the Members tab (Name, PIN, Role) or from the site's Settings → People.
+ * 5. People tap "Ask to join" on the site. Approve them in Settings → People: the site shows a
+ *    one-time PIN to send them, and they pick their own PIN the first time they sign in.
+ *    You can also add people yourself there, or in the Members tab (Name, PIN, Role).
  *    Roles: owner, grownup (can approve and moderate), member.
  */
 
@@ -21,7 +23,7 @@ function book_() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : Spreads
 
 const TABS = {
   Settings: ['Key', 'Value'],
-  Members: ['Id', 'Name', 'PIN', 'Role', 'Color', 'Pattern', 'Stickers', 'Mood', 'Bio', 'PhotoId', 'Token', 'Joined'],
+  Members: ['Id', 'Name', 'PIN', 'Role', 'Color', 'Pattern', 'Stickers', 'Mood', 'Bio', 'PhotoId', 'Token', 'Joined', 'Status', 'MustChange', 'Note'],
   Posts: ['Id', 'UserId', 'Kind', 'To', 'Title', 'Text', 'PhotoId', 'Ts', 'Status'],
   Comments: ['Id', 'PostId', 'UserId', 'Text', 'Ts'],
   Reactions: ['Id', 'PostId', 'UserId', 'Reaction']
@@ -32,7 +34,8 @@ const DEFAULTS = {
   version: 'friends',
   approval: 'false',
   features: JSON.stringify({ letters: true, photos: true, pages: true, comments: true, reactions: true, toOne: true }),
-  photoFolderId: ''
+  photoFolderId: '',
+  joinCode: ''
 };
 
 /* ---------- one-time setup ---------- */
@@ -47,6 +50,7 @@ function setup() {
       sh.setFrozenRows(1);
     }
   });
+  ensureCols_();
   const set = getSettings_();
   Object.keys(DEFAULTS).forEach(k => { if (set[k] === undefined) setSetting_(k, DEFAULTS[k]); });
   if (!getSettings_().photoFolderId) {
@@ -71,9 +75,11 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(20000);
+    ensureCols_();
     const b = JSON.parse(e.postData.contents || '{}');
-    if (b.action === 'hello') return json_({ ok: true, title: getSettings_().title || 'Girls Hub' });
+    if (b.action === 'hello') { const s = getSettings_(); return json_({ ok: true, title: s.title || 'Girls Hub', needsCode: !!String(s.joinCode || '').trim() }); }
     if (b.action === 'login') return json_(login_(b));
+    if (b.action === 'join') return json_(join_(b));
     const me = memberByToken_(b.token);
     if (!me) return json_({ ok: false, error: 'Please sign in again.', signin: true });
     const admin = me.Role === 'owner' || me.Role === 'grownup';
@@ -87,11 +93,14 @@ function doPost(e) {
       profile: () => saveProfile_(me, b),
       settings: () => { need_(admin); return saveSettings_(b); },
       addMember: () => { need_(admin); return addMember_(b); },
-      removeMember: () => { need_(admin); remove_('Members', b.id); return { ok: true }; }
+      approveMember: () => { need_(admin); return approveMember_(b); },
+      resetPin: () => { need_(admin); return resetPin_(b); },
+      changePin: () => changePin_(me, b),
+      removeMember: () => { need_(admin); need_(b.id !== me.Id); remove_('Members', b.id); return { ok: true }; }
     }[b.action];
     if (!fn) return json_({ ok: false, error: 'Unknown action' });
     const out = fn();
-    return json_(out.ok === false ? out : Object.assign(load_(me, admin), { ok: true }));
+    return json_(out.ok === false ? out : Object.assign(load_(me, admin), out, { ok: true }));
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
   } finally {
@@ -102,11 +111,49 @@ function doPost(e) {
 /* ---------- actions ---------- */
 function login_(b) {
   const name = String(b.name || '').trim().toLowerCase(), pin = String(b.pin || '').trim();
-  const m = table_('Members').find(r => String(r.Name).trim().toLowerCase() === name && String(r.PIN).trim() === pin);
-  if (!m) return { ok: false, error: 'That name and PIN did not match.' };
+  const m = pin && table_('Members').find(r => String(r.Name).trim().toLowerCase() === name && r.Status !== 'pending' && String(r.PIN).trim() === pin);
+  if (!m) {
+    const p = table_('Members').find(r => String(r.Name).trim().toLowerCase() === name && r.Status === 'pending');
+    return { ok: false, error: p ? 'Your request is waiting for the hub owner. You will get a PIN from them.' : 'That name and PIN did not match.' };
+  }
   let token = m.Token;
   if (!token) { token = Utilities.getUuid(); update_('Members', m.Id, { Token: token }); }
-  return { ok: true, token: token };
+  return { ok: true, token: token, mustChange: isTrue_(m.MustChange) };
+}
+
+function join_(b) {
+  const s = getSettings_();
+  const code = String(s.joinCode || '').trim();
+  if (code && String(b.code || '').trim().toLowerCase() !== code.toLowerCase()) return { ok: false, error: 'That join code is not right. Ask the hub owner for it.' };
+  const name = clip_(b.name, 30);
+  if (name.length < 2) return { ok: false, error: 'Add your name.' };
+  if (table_('Members').some(m => String(m.Name).trim().toLowerCase() === name.toLowerCase())) return { ok: false, error: 'That name is taken. Try adding your last initial.' };
+  append_('Members', { Id: id_(), Name: name, PIN: '', Role: 'member', Color: '#ff4f8b', Pattern: 'plain', Joined: new Date(), Status: 'pending', Note: clip_(b.note, 140) });
+  return { ok: true };
+}
+
+function approveMember_(b) {
+  const m = table_('Members').find(r => r.Id === b.id);
+  if (!m) return { ok: false, error: 'That request is gone.' };
+  const pin = newPin_();
+  update_('Members', m.Id, { Status: 'active', PIN: pin, MustChange: true, Token: '', Role: ['owner', 'grownup', 'member'].indexOf(b.role) >= 0 ? b.role : 'member' });
+  return { ok: true, pinFor: { id: m.Id, name: m.Name, pin: pin } };
+}
+
+function resetPin_(b) {
+  const m = table_('Members').find(r => r.Id === b.id);
+  if (!m) return { ok: false, error: 'Person not found.' };
+  const pin = newPin_();
+  update_('Members', m.Id, { PIN: pin, MustChange: true, Token: '' });
+  return { ok: true, pinFor: { id: m.Id, name: m.Name, pin: pin } };
+}
+
+function changePin_(me, b) {
+  const pin = String(b.pin || '').trim();
+  if (!/^\d{4,8}$/.test(pin)) return { ok: false, error: 'Use 4 to 8 numbers.' };
+  if (!isTrue_(me.MustChange) && String(b.oldPin || '').trim() !== String(me.PIN).trim()) return { ok: false, error: 'Your current PIN is not right.' };
+  update_('Members', me.Id, { PIN: pin, MustChange: false });
+  return { ok: true, changed: true };
 }
 
 function load_(me, admin) {
@@ -119,11 +166,12 @@ function load_(me, admin) {
   const ids = new Set(posts.map(p => p.id));
   return {
     ok: true,
-    settings: { title: s.title, tagline: s.tagline, version: s.version || 'friends', approval: String(s.approval) === 'true', f: f },
-    me: { id: me.Id, name: me.Name, role: me.Role },
-    members: table_('Members').map(m => ({
+    settings: { title: s.title, tagline: s.tagline, version: s.version || 'friends', approval: String(s.approval) === 'true', f: f, joinCode: admin ? String(s.joinCode || '') : undefined },
+    me: { id: me.Id, name: me.Name, role: me.Role, mustChange: isTrue_(me.MustChange) },
+    members: table_('Members').filter(m => admin || m.Status !== 'pending').map(m => ({
       id: m.Id, name: m.Name, role: m.Role, color: m.Color || '#ff4f8b', pattern: m.Pattern || 'plain',
-      stickers: String(m.Stickers || '').split(',').filter(String), mood: m.Mood, bio: m.Bio, photoId: m.PhotoId
+      stickers: String(m.Stickers || '').split(',').filter(String), mood: m.Mood, bio: m.Bio, photoId: m.PhotoId,
+      status: m.Status === 'pending' ? 'pending' : 'active', note: admin ? m.Note : undefined, mustChange: admin ? isTrue_(m.MustChange) : undefined
     })),
     posts: posts,
     comments: table_('Comments').filter(c => ids.has(c.PostId)).map(c => ({ id: c.Id, postId: c.PostId, uid: c.UserId, text: c.Text, ts: Number(c.Ts) || 0 })),
@@ -193,15 +241,17 @@ function saveSettings_(b) {
   setSetting_('version', ['friends', 'kids', 'family'].indexOf(b.version) >= 0 ? b.version : 'friends');
   setSetting_('approval', b.approval ? 'true' : 'false');
   setSetting_('features', JSON.stringify(b.f || {}));
+  if (b.joinCode !== undefined) setSetting_('joinCode', clip_(b.joinCode, 20));
   return { ok: true };
 }
 
 function addMember_(b) {
-  const name = clip_(b.name, 30), pin = String(b.pin || '').trim();
-  if (!name || pin.length < 4) return { ok: false, error: 'Add a name and a PIN of at least 4 numbers.' };
+  const name = clip_(b.name, 30);
+  if (!name) return { ok: false, error: 'Add a name.' };
   if (table_('Members').some(m => String(m.Name).trim().toLowerCase() === name.toLowerCase())) return { ok: false, error: 'Someone already has that name.' };
-  append_('Members', { Id: id_(), Name: name, PIN: pin, Role: ['owner', 'grownup', 'member'].indexOf(b.role) >= 0 ? b.role : 'member', Color: '#ff4f8b', Pattern: 'plain', Joined: new Date() });
-  return { ok: true };
+  const id = id_(), pin = newPin_();
+  append_('Members', { Id: id, Name: name, PIN: pin, Role: ['owner', 'grownup', 'member'].indexOf(b.role) >= 0 ? b.role : 'member', Color: '#ff4f8b', Pattern: 'plain', Joined: new Date(), Status: 'active', MustChange: true });
+  return { ok: true, pinFor: { id: id, name: name, pin: pin } };
 }
 
 /* ---------- photos ---------- */
@@ -239,7 +289,17 @@ function setSetting_(k, v) {
   const sh = sheet_('Settings'), r = rowOf_('Settings', k);
   if (r) sh.getRange(r, 2).setValue(v); else sh.appendRow([k, v]);
 }
-function memberByToken_(t) { return t ? table_('Members').find(m => m.Token && m.Token === t) : null; }
+function memberByToken_(t) { return t ? table_('Members').find(m => m.Token && m.Token === t && m.Status !== 'pending') : null; }
+function isTrue_(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
+function newPin_() { return String(Math.floor(1000 + Math.random() * 9000)); }
+/* adds any header columns the Members tab is missing (for hubs made with an older version) */
+function ensureCols_() {
+  const sh = sheet_('Members'); if (!sh) return;
+  const have = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0];
+  TABS.Members.forEach((h, i) => {
+    if (have[i] !== h) { sh.getRange(1, i + 1).setValue(h).setFontWeight('bold').setBackground('#ff4f8b').setFontColor('#ffffff'); }
+  });
+}
 function need_(ok) { if (!ok) throw new Error('Only a grown-up or the owner can do that.'); }
 function clip_(v, n) { return String(v || '').trim().slice(0, n); }
 function id_() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }

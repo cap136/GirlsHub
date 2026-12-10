@@ -168,7 +168,8 @@ function loadDemo(){
   S.members=[{id:'demo-me',name:'You',role:'owner',color:'#ff4f8b',pattern:'hearts',stickers:['heart','sparkle'],bio:'Tap My page to decorate this.',mood:'excited'},
     {id:'m1',name:'Maya',role:'member',color:'#8b6cf0',pattern:'stars',stickers:['moon','star','butterfly'],bio:'Reading three books at once again.',mood:'cozy'},
     {id:'m2',name:'Jo',role:'member',color:'#5fcfb6',pattern:'dots',stickers:['camera','flower'],bio:'Always taking pictures of the sky.',mood:'sunny'},
-    {id:'m3',name:'Priya',role:'member',color:'#ff7a59',pattern:'stripes',stickers:['rainbow','book'],bio:'Ask me about my garden.',mood:'happy'}];
+    {id:'m3',name:'Priya',role:'member',color:'#ff7a59',pattern:'stripes',stickers:['rainbow','book'],bio:'Ask me about my garden.',mood:'happy'},
+    {id:'m4',name:'Rosie',role:'member',color:'#ff4f8b',pattern:'plain',stickers:[],status:'pending',note:"Maya's cousin"}];
   S.posts=[{id:'p1',uid:'m1',kind:'letter',to:'demo-me',title:'Hi from Maya',text:"I loved our walk today. Next time let's bring snacks and stay until sunset!",ts:now-2*h,status:'live'},
     {id:'p2',uid:'m2',kind:'photo',to:'all',title:'Picnic hill',text:'The view from our picnic spot.',img:demoPhoto,ts:now-5*h,status:'live'},
     {id:'p3',uid:'m3',kind:'letter',to:'all',title:'Garden update',text:"The sunflowers finally opened. Come over this weekend and I'll cut some for each of you.",ts:now-26*h,status:'live'}];
@@ -179,6 +180,7 @@ function loadDemo(){
 /* ---------- helpers ---------- */
 const ico=n=>`<svg class="ico" aria-hidden="true"><use href="#${n}"/></svg>`;
 const mem=id=>S.members.find(m=>m.id===id);
+const people=()=>S.members.filter(m=>m.status!=='pending');
 const name=id=>mem(id)?.name||'Someone';
 const prof=id=>Object.assign({color:'#ff4f8b',pattern:'plain',stickers:[],bio:'',mood:''},mem(id)||{});
 const drive=id=>'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id)+'=w1600';
@@ -199,29 +201,46 @@ async function api(action,data={}){
   const j=await r.json();
   if(!j.ok){if(j.signin){TOKEN='';store.set('gh_token','');gate('login')}throw new Error(j.error||'Something went wrong')}
   return j}
-function take(j){if(!j.settings)return;S.set={...structuredClone(DEF),...j.settings,f:{...DEF.f,...(j.settings.f||{})}};S.me=j.me;S.members=j.members||[];S.posts=j.posts||[];S.comments=j.comments||[];S.reacts=j.reacts||[];render()}
+function take(j){if(!j.settings)return;S.set={...structuredClone(DEF),...j.settings,f:{...DEF.f,...(j.settings.f||{})}};S.me=j.me;S.members=j.members||[];S.posts=j.posts||[];S.comments=j.comments||[];S.reacts=j.reacts||[];if(j.pinFor)S.pinFor=j.pinFor;render();if(S.me?.mustChange)gate('newpin')}
 /* do(): runs on the server when connected, or changes sample data in the demo */
 async function act(action,data,demoFn){if(S.demo){demoFn&&demoFn();render();return}take(await api(action,data))}
 async function refresh(){if(S.demo||!TOKEN||document.hidden||$('#dlg').open||draft)return;try{take(await api('load'))}catch{}}
 
-/* ---------- gate (setup + sign in) ---------- */
+/* ---------- gate (setup, sign in, ask to join, new PIN) ---------- */
+function hello(j){S.set.title=j.title||S.set.title;S.needsCode=!!j.needsCode}
 function gate(mode){const g=$('#gate'),f=$('#gateForm');g.classList.remove('hide');
   if(mode==='setup')f.innerHTML=`<h2>Connect your hub</h2><p class="muted" style="margin:0">Paste the web app URL from your Girls Hub Apps Script (Deploy → Web app).</p>
     <label class="f">Web app URL <input id="gUrl" type="url" required placeholder="https://script.google.com/macros/s/…/exec"></label>
     <div class="row"><button class="btn" data-g="saveUrl">Connect</button><button class="btn alt" type="button" data-g="demo">Look around first</button></div><span class="muted" id="gMsg"></span>`;
-  else f.innerHTML=`<h2 id="gTitle">${esc(S.set.title)}</h2><p class="muted" style="margin:0">Sign in with the name and PIN you were given.</p>
+  else if(mode==='join')f.innerHTML=`<h2>Ask to join ${esc(S.set.title)}</h2><p class="muted" style="margin:0">The hub owner will get your request and send you a PIN. The first time you sign in, you will pick your own PIN.</p>
+    <label class="f">Your name <input id="jName" maxlength="30" required placeholder="The name you'll sign in with"></label>
+    ${S.needsCode?'<label class="f">Join code <input id="jCode" maxlength="20" required placeholder="From the hub owner"></label>':''}
+    <label class="f">Note for the owner <span class="muted">(optional)</span><input id="jNote" maxlength="140" placeholder="How you know them"></label>
+    <div class="row"><button class="btn">Send request</button><button class="btn alt" type="button" data-g="toLogin">Back to sign in</button></div><span class="muted" id="gMsg"></span>`;
+  else if(mode==='sent')f.innerHTML=`<h2>Request sent!</h2><p style="margin:0">The hub owner will send you a PIN. Then come back here, sign in with your name and that PIN, and pick your own.</p>
+    <div class="row"><button class="btn" type="button" data-g="toLogin">Go to sign in</button></div>`;
+  else if(mode==='newpin')f.innerHTML=`<h2>Pick your own PIN</h2><p class="muted" style="margin:0">Choose 4 to 8 numbers you'll remember. You'll use it with your name to sign in.</p>
+    <label class="f">New PIN <input id="nPin1" type="password" inputmode="numeric" autocomplete="new-password" required></label>
+    <label class="f">Type it again <input id="nPin2" type="password" inputmode="numeric" autocomplete="new-password" required></label>
+    <div class="row"><button class="btn">Save my PIN</button></div><span class="muted" id="gMsg"></span>`;
+  else f.innerHTML=`<h2 id="gTitle">${esc(S.set.title)}</h2><p class="muted" style="margin:0">Sign in with your name and PIN.</p>
     <label class="f">Name <input id="gName" autocomplete="username" required></label>
     <label class="f">PIN <input id="gPin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
-    <div class="row"><button class="btn" data-g="login">Sign in</button>${API_URL?'':'<button class="btn alt sm" type="button" data-g="reset">Change hub</button>'}</div><span class="muted" id="gMsg"></span>`;
+    <div class="row"><button class="btn" data-g="login">Sign in</button><button class="btn alt" type="button" data-g="join">New here? Ask to join</button>${API_URL?'':'<button class="btn alt sm" type="button" data-g="reset">Change hub</button>'}</div><span class="muted" id="gMsg"></span>`;
   f.dataset.mode=mode}
 $('#gateForm').addEventListener('submit',async e=>{e.preventDefault();const mode=e.target.dataset.mode,msg=$('#gMsg');
   try{if(mode==='setup'){const u=$('#gUrl').value.trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u))throw new Error('That does not look like an Apps Script web app URL.');
-      API=u;msg.textContent='Checking…';await api('hello');store.set('gh_api',u);S.demo=false;gate('login');return}
+      API=u;msg.textContent='Checking…';hello(await api('hello'));store.set('gh_api',u);S.demo=false;gate('login');return}
+    if(mode==='join'){msg.textContent='Sending…';await api('join',{name:$('#jName').value,code:$('#jCode')?.value||'',note:$('#jNote').value});gate('sent');return}
+    if(mode==='newpin'){const a=$('#nPin1').value.trim();if(!/^\d{4,8}$/.test(a))throw new Error('Use 4 to 8 numbers.');if(a!==$('#nPin2').value.trim())throw new Error('Those two PINs do not match.');
+      msg.textContent='Saving…';S.me.mustChange=false;take(await api('changePin',{pin:a}));$('#gate').classList.add('hide');note('Your new PIN is saved.');return}
     msg.textContent='Signing in…';const j=await api('login',{name:$('#gName').value,pin:$('#gPin').value});TOKEN=j.token;store.set('gh_token',TOKEN);
-    $('#gate').classList.add('hide');take(await api('load'));note('')}
+    $('#gate').classList.add('hide');take(await api('load'));if(!S.me.mustChange)note('')}
   catch(err){msg.textContent=err.message}});
 $('#gateForm').addEventListener('click',e=>{const g=e.target.closest('[data-g]')?.dataset.g;
   if(g==='demo'){$('#gate').classList.add('hide');render()}
+  if(g==='join')gate('join');
+  if(g==='toLogin')gate('login');
   if(g==='reset'){store.set('gh_api','');store.set('gh_token','');API='';TOKEN='';S.demo=true;gate('setup')}});
 
 /* ---------- tabs ---------- */
@@ -259,7 +278,7 @@ function vHome(){
     ${feed(S.posts)}</div>
    <aside class="stack-v">
     ${admin()&&pend?`<div class="card"><h2>${pend} waiting</h2><p class="muted">Posts in the approval queue.</p><button class="btn sm" data-go="settings">Review</button></div>`:''}
-    <div class="card"><h2>Who's here</h2><div class="stack-v">${S.members.map(m=>`<button class="row" data-person="${esc(m.id)}" style="border:0;background:none;padding:0;text-align:left">${av(m.id)}<span><b>${esc(m.name)}</b><br><span class="muted">${esc(m.mood||'')}</span></span></button>`).join('')}</div></div>
+    <div class="card"><h2>Who's here</h2><div class="stack-v">${people().map(m=>`<button class="row" data-person="${esc(m.id)}" style="border:0;background:none;padding:0;text-align:left">${av(m.id)}<span><b>${esc(m.name)}</b><br><span class="muted">${esc(m.mood||'')}</span></span></button>`).join('')}</div></div>
     <div class="card"><h2>${esc(VERSIONS[S.set.version]?.name||'')} hub</h2><p class="muted">${esc(VERSIONS[S.set.version]?.d||'')}</p></div>
    </aside></div>`}
 function vLetters(){
@@ -276,7 +295,7 @@ function pageCard(id,big,p=prof(id)){
 function vPages(){
   if(S.open){const l=S.posts.filter(p=>p.uid===S.open);
     return `<button class="btn alt sm" data-back style="margin-bottom:14px">← All pages</button><div class="stack-v" style="max-width:820px">${pageCard(S.open,true)}${feed(l)}</div>`}
-  return S.members.length?`<div class="pages">${S.members.map(m=>pageCard(m.id)).join('')}</div>`:empty('flower','No pages yet.')}
+  return people().length?`<div class="pages">${people().map(m=>pageCard(m.id)).join('')}</div>`:empty('flower','No pages yet.')}
 let draft=null,draftPic=null;
 function previewCard(){const m=mem(S.me.id);if(!m)return'';const keep={...m};Object.assign(m,draft,draftPic?{img:draftPic}:{});const out=pageCard(S.me.id,true);Object.keys(m).forEach(k=>delete m[k]);Object.assign(m,keep);return out}
 function vMine(){
@@ -291,30 +310,48 @@ function vMine(){
    <label class="f">About me <textarea id="dBio" maxlength="240" placeholder="A little bit about you">${esc(d.bio)}</textarea></label>
    <label class="f">Profile picture <input id="dPic" type="file" accept="image/*"></label>
    <div class="row"><button class="btn" id="saveMine">Save my page</button><button class="btn alt" id="undoMine">Undo changes</button><span class="muted" id="mineMsg"></span></div>
-  </div><aside class="stack-v"><b>Preview</b><div id="prev">${previewCard()}</div></aside></div>`}
+  </div><aside class="stack-v"><b>Preview</b><div id="prev">${previewCard()}</div>
+   <div class="card form"><h2>Change my PIN</h2>
+    <label class="f">Current PIN <input id="cpOld" type="password" inputmode="numeric" autocomplete="current-password"></label>
+    <label class="f">New PIN <span class="muted">(4 to 8 numbers)</span><input id="cpNew" type="password" inputmode="numeric" autocomplete="new-password"></label>
+    <div class="row"><button class="btn alt" id="savePin">Change PIN</button><span class="muted" id="pinMsg"></span></div></div></aside></div>`}
 function vSettings(){
   const s=S.set,f=s.f,pend=S.posts.filter(p=>p.status==='pending');
+  const reqs=S.members.filter(m=>m.status==='pending'),active=S.members.filter(m=>m.status!=='pending');
   if(!admin())return `<div class="card" style="max-width:760px"><h2>About this hub</h2><p>This is a <b>${esc(VERSIONS[s.version]?.name)}</b> hub. ${esc(VERSIONS[s.version]?.d)}</p><p class="muted">Everyone in the hub can see every post, including letters addressed to one person.</p><button class="btn alt" data-signout>Sign out</button></div>`;
   const tg=(k,l)=>`<label class="opt"><input type="checkbox" data-f="${k}" ${f[k]?'checked':''}><span><b>${l}</b></span></label>`;
-  return `<div class="grid"><div class="stack-v"><div class="card form">
+  return `<div class="grid"><div class="stack-v">${pinCard()}
+   <div class="card form"><h2>Join requests</h2>
+    ${reqs.length?`<div class="stack-v">${reqs.map(m=>`<div class="stack-v" style="gap:6px;border-bottom:2px dotted var(--line);padding-bottom:10px"><div class="row"><b>${esc(m.name)}</b><span class="muted">${esc(m.note||'')}</span></div>
+      <div class="row"><select data-rrole="${esc(m.id)}" aria-label="Role for ${esc(m.name)}" style="border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--card)"><option value="member">Member</option><option value="grownup">Grown-up</option></select>
+      <button class="btn sm mint" data-okm="${esc(m.id)}">Approve and make PIN</button><button class="btn sm alt" data-rm="${esc(m.id)}">Decline</button></div></div>`).join('')}</div>`:'<p class="muted" style="margin:0">No requests right now. Share the site link and people can tap "Ask to join".</p>'}</div>
+   <div class="card form"><h2>People</h2>
+    <div class="stack-v">${active.map(m=>`<div class="row">${av(m.id)}<b>${esc(m.name)}</b><span class="chip">${esc(m.role)}</span>${m.mustChange?'<span class="chip pend">Has not picked a PIN yet</span>':''}${m.id!==S.me.id?`<span class="row" style="margin-left:auto"><button class="btn sm alt" data-repin="${esc(m.id)}">New PIN</button><button class="btn sm alt" data-rm="${esc(m.id)}">Remove</button></span>`:''}</div>`).join('')}</div>
+    <div class="row"><label class="f" style="flex:1">Add someone yourself <input id="nName" maxlength="30" placeholder="Name"></label>
+     <label class="f">Role <select id="nRole"><option value="member">Member</option><option value="grownup">Grown-up</option><option value="owner">Owner</option></select></label></div>
+    <div class="row"><button class="btn mint" id="addMem">Add and make PIN</button><span class="muted" id="memMsg"></span></div>
+    <p class="muted" style="margin:0">"New PIN" signs that person out and gives them a one-time PIN, for when someone forgets theirs.</p></div>
+   <div class="card form">
    <h2>Hub settings</h2>
    <label class="f">Hub name <input id="sTitle" maxlength="40" value="${esc(s.title)}"></label>
    <label class="f">Tagline <input id="sTag" maxlength="80" value="${esc(s.tagline)}"></label>
    <div class="stack-v"><b>Version</b>${Object.entries(VERSIONS).map(([k,v])=>`<label class="opt"><input type="radio" name="ver" value="${k}" ${s.version===k?'checked':''}><span><b>${v.name}</b><br><span class="muted">${v.d}</span></span></label>`).join('')}</div>
    <div class="stack-v"><b>Sections</b>${tg('letters','Letters')}${tg('photos','Photos')}${tg('pages','Member pages')}${tg('comments','Comments')}${tg('reactions','Reactions')}${tg('toOne','Letters addressed to one person')}</div>
+   <label class="f">Join code <span class="muted">(optional; people need it to ask to join. Leave blank so anyone with the link can ask.)</span><input id="sCode" maxlength="20" value="${esc(s.joinCode||'')}"></label>
    <label class="opt"><input type="checkbox" id="sAppr" ${s.approval?'checked':''}><span><b>Approve posts before others see them</b><br><span class="muted">Owners and grown-ups approve. Turned on by the Kids version.</span></span></label>
    <div class="row"><button class="btn" id="saveSet">Save settings</button><span class="muted" id="setMsg"></span></div></div>
-   <div class="card form"><h2>People</h2>
-    <div class="stack-v">${S.members.map(m=>`<div class="row">${av(m.id)}<b>${esc(m.name)}</b><span class="chip">${esc(m.role)}</span>${m.id!==S.me.id?`<button class="btn sm alt" style="margin-left:auto" data-rm="${esc(m.id)}">Remove</button>`:''}</div>`).join('')}</div>
-    <div class="row"><label class="f" style="flex:1">Name <input id="nName" maxlength="30"></label><label class="f" style="width:110px">PIN <input id="nPin" inputmode="numeric" maxlength="8"></label>
-     <label class="f">Role <select id="nRole"><option value="member">Member</option><option value="grownup">Grown-up</option><option value="owner">Owner</option></select></label></div>
-    <div class="row"><button class="btn mint" id="addMem">Add person</button><span class="muted" id="memMsg"></span></div>
-    <p class="muted" style="margin:0">Send each person the site link with their name and PIN. PINs are only kept in your Members tab.</p></div>
    </div><aside class="stack-v">
    <div class="card"><h2>Approval queue</h2>${pend.length?pend.map(postCard).join(''):'<p class="muted">Nothing waiting.</p>'}</div>
    <div class="card"><h2>Good to know</h2><p class="muted" style="margin:0">Everyone signed in can see every post. Photos are saved to your "Girls Hub Photos" Drive folder and shared by link only, so anyone with a photo's link could open it.</p><div class="row" style="margin-top:12px"><button class="btn alt sm" data-signout>Sign out</button></div></div>
   </aside></div>`}
 
+const siteLink=()=>location.origin+location.pathname;
+function pinMsg(p){return `Hi ${p.name}! You're in ${S.set.title}. Sign in at ${siteLink()} with your name (${p.name}) and this one-time PIN: ${p.pin}. Then you'll pick your own PIN.`}
+function pinCard(){const p=S.pinFor;if(!p)return'';
+  return `<div class="card form" style="border:3px solid var(--mint)"><h2>PIN for ${esc(p.name)}: <span style="letter-spacing:.15em">${esc(p.pin)}</span></h2>
+   <p class="muted" style="margin:0">Send this to them now. It only works once: they pick their own PIN when they sign in.</p>
+   <textarea id="pinText" readonly style="border:2px solid var(--line);border-radius:14px;padding:10px;min-height:90px;background:var(--card);font-size:16px">${esc(pinMsg(p))}</textarea>
+   <div class="row"><button class="btn" id="copyPin">Copy message</button><button class="btn alt" id="donePin">Done</button><span class="muted" id="copyMsg"></span></div></div>`}
 function render(){
   $('#hubTitle').textContent=S.set.title||'Girls Hub';$('#hubTag').textContent=S.set.tagline||'';document.title=S.set.title||'Girls Hub';
   $('#meName').textContent=S.me.name||name(S.me.id);const a=document.createElement('span');a.innerHTML=av(S.me.id);a.firstChild.id='meAv';$('#meAv').replaceWith(a.firstChild);
@@ -330,7 +367,7 @@ async function shrink(file,max=1600){const img=await createImageBitmap(file);con
 function compose(kind){
   const canTo=kind==='letter'&&S.set.f.toOne&&VERSIONS[S.set.version]?.letters!==false;
   $('#composer').innerHTML=`<h2>${kind==='photo'?'Post a photo':'Write a letter'}</h2>
-   ${canTo?`<label class="f">To <select id="cTo"><option value="all">Everyone</option>${S.members.filter(m=>m.id!==S.me.id).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>`:''}
+   ${canTo?`<label class="f">To <select id="cTo"><option value="all">Everyone</option>${people().filter(m=>m.id!==S.me.id).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>`:''}
    ${kind==='photo'?`<label class="f">Photo <input id="cImg" type="file" accept="image/*" required></label>`:''}
    <label class="f">${kind==='photo'?'Caption title':'Title'} <input id="cTitle" maxlength="80"></label>
    <label class="f">${kind==='photo'?'Caption':'Your letter'} <textarea id="cText" maxlength="4000" ${kind==='letter'?'required':''}></textarea></label>
@@ -371,10 +408,20 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     const ver=document.querySelector('input[name=ver]:checked')?.value||'friends',changed=ver!==S.set.version;
     document.querySelectorAll('[data-f]').forEach(c=>n.f[c.dataset.f]=c.checked);n.approval=$('#sAppr').checked;
     if(changed){n.approval=VERSIONS[ver].approval;n.f.toOne=VERSIONS[ver].letters}n.version=ver;
+    n.joinCode=$('#sCode').value.trim();
     $('#setMsg').textContent='Saving…';await act('settings',n,()=>{S.set=n});note('Settings saved.');return}
-  if(t.id==='addMem'){const d={name:$('#nName').value.trim(),pin:$('#nPin').value.trim(),role:$('#nRole').value};
-    if(!d.name||d.pin.length<4){$('#memMsg').textContent='Add a name and a PIN of at least 4 numbers.';return}
-    await act('addMember',d,()=>S.members.push({id:'d'+Date.now(),name:d.name,role:d.role,color:'#ff4f8b',pattern:'plain',stickers:[]}));note(d.name+' was added.');return}
+  if(t.id==='addMem'){const d={name:$('#nName').value.trim(),role:$('#nRole').value};
+    if(!d.name){$('#memMsg').textContent='Add a name.';return}
+    await act('addMember',d,()=>{const id='d'+Date.now();S.members.push({id,name:d.name,role:d.role,color:'#ff4f8b',pattern:'plain',stickers:[],status:'active',mustChange:true});S.pinFor={id,name:d.name,pin:'4821'}});scrollTo(0,0);return}
+  if(t.dataset.okm){const id=t.dataset.okm,role=document.querySelector(`[data-rrole="${CSS.escape(id)}"]`)?.value||'member';t.disabled=true;
+    await act('approveMember',{id,role},()=>{const m=mem(id);Object.assign(m,{status:'active',role,mustChange:true});S.pinFor={id,name:m.name,pin:'7350'}});scrollTo(0,0);return}
+  if(t.dataset.repin){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again';return}const id=t.dataset.repin;
+    await act('resetPin',{id},()=>{const m=mem(id);m.mustChange=true;S.pinFor={id,name:m.name,pin:'2468'}});scrollTo(0,0);return}
+  if(t.id==='copyPin'){try{await navigator.clipboard.writeText($('#pinText').value);$('#copyMsg').textContent='Copied!'}catch{$('#pinText').select();$('#copyMsg').textContent='Press and hold to copy.'}return}
+  if(t.id==='donePin'){S.pinFor=null;render();return}
+  if(t.id==='savePin'){const o=$('#cpOld').value.trim(),n=$('#cpNew').value.trim();
+    if(!/^\d{4,8}$/.test(n)){$('#pinMsg').textContent='Use 4 to 8 numbers.';return}
+    $('#pinMsg').textContent='Saving…';await act('changePin',{oldPin:o,pin:n});note('Your PIN is changed.');return}
   if(t.dataset.rm){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again';return}const id=t.dataset.rm;await act('removeMember',{id},()=>{S.members=S.members.filter(m=>m.id!==id)});return}
   }catch(err){note('That did not save: '+err.message);t.disabled=false}
 });
@@ -385,7 +432,7 @@ document.addEventListener('submit',async e=>{if(!e.target.matches('[data-cmt]'))
 
 /* ---------- start ---------- */
 if(S.demo){loadDemo();render();gate('setup')}
-else if(!TOKEN){render();gate('login');api('hello').then(j=>{S.set.title=j.title;const g=$('#gTitle');if(g)g.textContent=j.title;render()}).catch(()=>{})}
+else if(!TOKEN){render();gate('login');api('hello').then(j=>{hello(j);const g=$('#gTitle');if(g)g.textContent=j.title;render()}).catch(()=>{})}
 else{render();note('Loading your hub…',true);api('load').then(j=>{take(j);note('')}).catch(err=>note(err.message,true))}
 setInterval(refresh,45000);
 document.addEventListener('visibilitychange',refresh);
