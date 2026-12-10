@@ -27,6 +27,7 @@ It looks and works like [Visuals Studio](https://cap136.github.io/VisualsStudio/
 - **⚙️ Settings**: People (join requests, PINs) and Hub rules (version, sections, join code, approvals).
 - **🏠 My home feed** (everyone, on My page): their own master settings for the hub: which tab it opens on, letters/photos/own posts, everyone or picked people, hide letters to other people, newest or oldest first, how many at a time, full or compact posts, replies shown or tucked away, ✨ New marks since their last visit, and which Home cards they see. Saved to their account, so it follows them to any device.
 - **My page** (everyone): colour, banner pattern or picture, stickers, page font, favourites, feeling, about me, profile picture, light or dark on their own device.
+- **🎥 Videos and 🎤 voice messages**: record right in the browser (camera or microphone) or pick a file. Videos up to 1 minute, voice messages up to 3 minutes. They are kept private in the Drive folder (not shared by link) and only play for people signed in to the hub. Turn each on or off in Hub rules.
 - **Writing a letter**: pick the paper, add up to 3 stickers, or tap 💡 Need an idea? Letters have a 🖨️ Print button.
 
 Everyone signed in can see every post, including letters addressed to one person.

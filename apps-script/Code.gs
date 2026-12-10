@@ -1,5 +1,5 @@
 /**
- * Girls Hub — Apps Script backend (v2.1, 2026-12-09)
+ * Girls Hub — Apps Script backend (v2.2, 2026-12-09)
  * Bound to a Google Sheet. The GitHub page talks to this through the web app URL.
  *
  * SETUP
@@ -24,7 +24,7 @@ function book_() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : Spreads
 const TABS = {
   Settings: ['Key', 'Value'],
   Members: ['Id', 'Name', 'PIN', 'Role', 'Color', 'Pattern', 'Stickers', 'Mood', 'Bio', 'PhotoId', 'Token', 'Joined', 'Status', 'MustChange', 'Note', 'BannerId', 'Font', 'Faves', 'Prefs'],
-  Posts: ['Id', 'UserId', 'Kind', 'To', 'Title', 'Text', 'PhotoId', 'Ts', 'Status', 'Paper', 'PostStickers'],
+  Posts: ['Id', 'UserId', 'Kind', 'To', 'Title', 'Text', 'PhotoId', 'Ts', 'Status', 'Paper', 'PostStickers', 'MediaId', 'MediaType', 'MediaSec'],
   Comments: ['Id', 'PostId', 'UserId', 'Text', 'Ts'],
   Reactions: ['Id', 'PostId', 'UserId', 'Reaction']
 };
@@ -33,7 +33,7 @@ const DEFAULTS = {
   tagline: 'Letters, pictures and pages for each other',
   version: 'friends',
   approval: 'false',
-  features: JSON.stringify({ letters: true, photos: true, pages: true, comments: true, reactions: true, toOne: true }),
+  features: JSON.stringify({ letters: true, photos: true, video: true, voice: true, pages: true, comments: true, reactions: true, toOne: true }),
   photoFolderId: '',
   joinCode: '',
   look: ''
@@ -102,6 +102,7 @@ function doPost(e) {
       approveMember: () => { need_(admin); return approveMember_(b); },
       resetPin: () => { need_(admin); return resetPin_(b); },
       changePin: () => changePin_(me, b),
+      media: () => media_(me, admin, b),
       prefs: () => { const j = JSON.stringify(b.prefs && typeof b.prefs === 'object' ? b.prefs : {}); if (j.length > 4000) return { ok: false, error: 'Those settings are too big to save.' }; update_('Members', me.Id, { Prefs: j }); return { ok: true }; },
       upload: () => { need_(admin); if (!b.photo) return { ok: false, error: 'Pick a picture.' }; return { ok: true, photoId: savePhoto_(b.photo, b.what === 'sticker' ? 'sticker' : 'hub look') }; },
       removeMember: () => { need_(admin); need_(b.id !== me.Id); purgeMember_(b.id); return { ok: true }; },
@@ -109,7 +110,7 @@ function doPost(e) {
     }[b.action];
     if (!fn) return json_({ ok: false, error: 'Unknown action' });
     const out = fn();
-    if (out.left) return json_(out);
+    if (out.left || out.raw) return json_(out);
     return json_(out.ok === false ? out : Object.assign(load_(me, admin), out, { ok: true }));
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
@@ -171,7 +172,7 @@ function load_(me, admin) {
   let f = {}; try { f = JSON.parse(s.features || '{}'); } catch (x) {}
   const posts = table_('Posts')
     .filter(p => p.Status !== 'pending' || p.UserId === me.Id || admin)
-    .map(p => ({ id: p.Id, uid: p.UserId, kind: p.Kind, to: p.To || 'all', title: p.Title, text: p.Text, photoId: p.PhotoId, ts: Number(p.Ts) || 0, status: p.Status || 'live', paper: p.Paper || '', stickers: String(p.PostStickers || '').split(',').filter(String) }))
+    .map(p => ({ id: p.Id, uid: p.UserId, kind: p.Kind, to: p.To || 'all', title: p.Title, text: p.Text, photoId: p.PhotoId, ts: Number(p.Ts) || 0, status: p.Status || 'live', paper: p.Paper || '', media: !!p.MediaId, mediaType: p.MediaType || '', seconds: Number(p.MediaSec) || 0, stickers: String(p.PostStickers || '').split(',').filter(String) }))
     .sort((a, b) => b.ts - a.ts).slice(0, 300);
   const ids = new Set(posts.map(p => p.id));
   return {
@@ -192,16 +193,21 @@ function load_(me, admin) {
 
 function newPost_(me, admin, b) {
   const s = getSettings_();
-  const kind = b.kind === 'photo' ? 'photo' : 'letter';
-  let photoId = '';
+  const kind = ['photo', 'video', 'voice'].indexOf(b.kind) >= 0 ? b.kind : 'letter';
+  let photoId = '', media = null;
   if (kind === 'photo') {
     if (!b.photo) return { ok: false, error: 'Pick a photo.' };
     photoId = savePhoto_(b.photo, me.Name);
+  }
+  if (kind === 'video' || kind === 'voice') {
+    media = saveMedia_(b.media, kind, me.Name);
+    if (media.error) return { ok: false, error: media.error };
   }
   append_('Posts', {
     Id: id_(), UserId: me.Id, Kind: kind, To: b.to || 'all',
     Title: clip_(b.title, 80), Text: clip_(b.text, 4000), PhotoId: photoId, Ts: Date.now(),
     Paper: PAPERS.indexOf(b.paper) >= 0 ? b.paper : '', PostStickers: (b.stickers || []).filter(okSticker_).slice(0, 3).join(','),
+    MediaId: media ? media.id : '', MediaType: media ? media.type : '', MediaSec: media ? Math.max(0, Math.min(600, Math.round(Number(b.seconds) || 0))) : '',
     Status: String(s.approval) === 'true' && !admin ? 'pending' : 'live'
   });
   return { ok: true };
@@ -228,6 +234,7 @@ function removePost_(me, admin, b) {
   if (!p) return { ok: true };
   need_(admin || p.UserId === me.Id);
   if (p.PhotoId) { try { DriveApp.getFileById(p.PhotoId).setTrashed(true); } catch (x) {} }
+  if (p.MediaId) trashFile_(p.MediaId);
   remove_('Posts', p.Id);
   table_('Comments').filter(c => c.PostId === p.Id).forEach(c => remove_('Comments', c.Id));
   table_('Reactions').filter(r => r.PostId === p.Id).forEach(r => remove_('Reactions', r.Id));
@@ -289,7 +296,7 @@ function leave_(me) {
 function purgeMember_(id) {
   const posts = table_('Posts').filter(p => p.UserId === id);
   const postIds = new Set(posts.map(p => p.Id));
-  posts.forEach(p => { if (p.PhotoId) trashFile_(p.PhotoId); });
+  posts.forEach(p => { if (p.PhotoId) trashFile_(p.PhotoId); if (p.MediaId) trashFile_(p.MediaId); });
   const m = table_('Members').find(r => r.Id === id);
   if (m && m.PhotoId) trashFile_(m.PhotoId);
   if (m && m.BannerId) trashFile_(m.BannerId);
@@ -306,6 +313,31 @@ function keepRows_(name, test) {
   const keep = v.filter(r => { if (r[0] === '') return false; const o = {}; h.forEach((k, i) => o[k] = r[i]); return test(o); });
   if (v.length) sh.getRange(2, 1, v.length, h.length).clearContent();
   if (keep.length) sh.getRange(2, 1, keep.length, h.length).setValues(keep);
+}
+
+/* ---------- videos and voice messages ----------
+   Kept PRIVATE in the Drive folder (not shared by link). The site plays them through media_(),
+   which only hands out files that belong to a post this person is allowed to see. */
+const MEDIA_TYPES = { video: ['video/webm', 'video/mp4', 'video/quicktime'], voice: ['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/ogg', 'audio/x-m4a', 'audio/wav', 'video/webm'] };
+function saveMedia_(dataUrl, kind, who) {
+  const m = /^data:([\w\/.+-]+)(;[^,]*)?,/.exec(String(dataUrl || ''));
+  if (!m) return { error: kind === 'video' ? 'Record or pick a video first.' : 'Record or pick a voice message first.' };
+  const type = m[1].toLowerCase();
+  if (MEDIA_TYPES[kind].indexOf(type) < 0) return { error: 'That kind of file cannot be posted here.' };
+  const b64 = String(dataUrl).slice(String(dataUrl).indexOf(',') + 1);
+  if (b64.length > 34000000) return { error: 'That is too long to send. Try something shorter.' };
+  const ext = { 'video/webm': '.webm', 'video/mp4': '.mp4', 'video/quicktime': '.mov', 'audio/webm': '.webm', 'audio/mp4': '.m4a', 'audio/x-m4a': '.m4a', 'audio/mpeg': '.mp3', 'audio/ogg': '.ogg', 'audio/wav': '.wav' }[type] || '';
+  const s = getSettings_();
+  const folder = s.photoFolderId ? DriveApp.getFolderById(s.photoFolderId) : DriveApp.createFolder('Girls Hub Photos');
+  const file = folder.createFile(Utilities.newBlob(Utilities.base64Decode(b64), type, (who || 'someone') + ' ' + kind + ' ' + new Date().toISOString().slice(0, 10) + ext));
+  return { id: file.getId(), type: type };
+}
+function media_(me, admin, b) {
+  const p = table_('Posts').find(r => r.Id === b.postId && r.MediaId);
+  if (!p) return { ok: false, error: 'That recording is gone.' };
+  if (p.Status === 'pending' && !admin && p.UserId !== me.Id) return { ok: false, error: 'That recording is waiting for approval.' };
+  const blob = DriveApp.getFileById(p.MediaId).getBlob();
+  return { ok: true, raw: true, mime: p.MediaType || blob.getContentType(), data: Utilities.base64Encode(blob.getBytes()) };
 }
 
 /* ---------- photos ---------- */

@@ -98,6 +98,15 @@ main{padding:18px 0 90px}
 .compact.card{padding:14px}
 details.cmts>summary{cursor:pointer;font-weight:900;list-style:none}
 details.cmts>summary::-webkit-details-marker{display:none}
+.media video{width:100%;max-height:540px;border-radius:16px;border:2px solid var(--ink);background:#000;display:block}
+.media audio{width:100%}
+.media .play{width:100%;min-height:64px;font-size:17px}
+.vplay{display:grid;place-items:center;aspect-ratio:16/9;max-height:360px;border-radius:16px;border:2px solid var(--ink);background:linear-gradient(135deg,var(--acc),var(--mint));color:#fff;font:600 22px var(--fh),sans-serif;width:100%;cursor:pointer;gap:6px}
+.vplay span{font-size:46px;line-height:1}
+.recbox{display:grid;gap:10px;border:2px dashed var(--line);border-radius:16px;padding:12px}
+.recbox video{width:100%;max-height:300px;border-radius:14px;border:2px solid var(--ink);background:#000}
+.recdot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#e2483b;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chips button{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:5px 12px;min-height:40px;font-weight:900;display:inline-flex;gap:6px;align-items:center}
 .chips button[aria-pressed=true]{border-color:var(--ink);background:var(--yel);color:#1d1626}
@@ -278,14 +287,14 @@ const LOOK_DEF={theme:'bubblegum',acc:'',bg:'',ink:'',hink:'',font:'playful',hea
   reacts:['heart','star','flower','sparkle'],word:'letter',stickers:[],tabs:clone(TAB_DEF),
   home:[{k:'share',show:true,side:false},{k:'announce',show:true,side:false},{k:'quote',show:true,side:false},{k:'prompt',show:true,side:false},{k:'feed',show:true,side:false},{k:'countdown',show:true,side:true},{k:'who',show:true,side:true},{k:'about',show:true,side:true}],
   announce:'',countdown:{name:'',date:''},prompts:[...PROMPTS.girls],promptMode:'daily',quotes:[...QUOTES],quoteMode:'daily'};
-const DEF={title:'Girls Hub',tagline:'Letters, pictures and pages for each other',version:'friends',approval:false,look:{},f:{letters:true,photos:true,pages:true,comments:true,reactions:true,toOne:true}};
+const DEF={title:'Girls Hub',tagline:'Letters, pictures and pages for each other',version:'friends',approval:false,look:{},f:{letters:true,photos:true,video:true,voice:true,pages:true,comments:true,reactions:true,toOne:true}};
 
 let API=API_URL||store.get('gh_api'),TOKEN=store.get('gh_token');
 const S={demo:!API,me:{id:'demo-me',name:'You',role:'owner'},set:clone(DEF),members:[],posts:[],comments:[],reacts:[],tab:'home',filter:'all',open:null,sub:'people',edit:false,ptab:'look'};
 const admin=()=>S.me.role==='owner'||S.me.role==='grownup';
 let draftLook=null,draftRules=null,draftPrefs=null;
 /* each person's own home feed settings (My page → 🏠 My home feed), saved to their account */
-const PREF_DEF={start:'home',letters:true,photos:true,mine:true,from:[],toMe:false,order:'new',count:20,view:'full',comments:'open',newBadge:true,hide:[]};
+const PREF_DEF={start:'home',letters:true,photos:true,videos:true,voices:true,mine:true,from:[],toMe:false,order:'new',count:20,view:'full',comments:'open',newBadge:true,hide:[]};
 const prefs=()=>({...PREF_DEF,...(S.me.prefs||{}),...(draftPrefs||{})});
 const savedPrefs=()=>({...PREF_DEF,...(S.me.prefs||{})});
 const prevSeen=+store.get('gh_seen')||0;let landed=false;
@@ -293,9 +302,11 @@ function myFeed(P=prefs()){const me=S.me.id,ppl=P.from||[];
   let l=S.posts.filter(p=>{
     if(p.kind==='letter'&&!P.letters)return false;
     if(p.kind==='photo'&&!P.photos)return false;
+    if(p.kind==='video'&&!P.videos)return false;
+    if(p.kind==='voice'&&!P.voices)return false;
     if(p.uid===me)return P.mine;
     if(ppl.length&&!ppl.includes(p.uid))return false;
-    if(P.toMe&&p.kind==='letter'&&p.to&&p.to!=='all'&&p.to!==me)return false;
+    if(P.toMe&&p.kind!=='photo'&&p.to&&p.to!=='all'&&p.to!==me)return false;
     return true});
   l=l.sort((a,b)=>P.order==='old'?a.ts-b.ts:b.ts-a.ts);return l}
 const isNew=p=>prefs().newBadge&&prevSeen&&p.ts>prevSeen&&p.uid!==S.me.id;
@@ -446,14 +457,15 @@ function postCard(p){
   const mine=p.uid===S.me.id,f=S.set.f,pr=prof(p.uid),L=look();
   const rs=S.reacts.filter(r=>r.postId===p.id),myR=rs.find(r=>r.uid===S.me.id);
   const cs=S.comments.filter(c=>c.postId===p.id).sort((a,b)=>a.ts-b.ts);
-  const to=p.kind==='letter'?(p.to&&p.to!=='all'?` to <b>${esc(name(p.to))}</b>`:' to everyone'):'';
+  const to=p.kind!=='photo'?(p.to&&p.to!=='all'?` to <b>${esc(name(p.to))}</b>`:' to everyone'):'';
   const src=imgSrc(p),st=(p.stickers||[]).filter(x=>allStickers().includes(x));
   const paper=PAPERS.some(x=>x[0]===p.paper)?p.paper:'lined';
   const P=prefs(),compact=P.view==='compact';
   return `<article class="card post${compact?' compact':''}" data-id="${esc(p.id)}">${st.length?`<div class="post-stk">${st.map(x=>stk(x,40)).join('')}</div>`:''}
    <div class="post-h">${av(p.uid)}<div><b>${esc(name(p.uid))}</b><span class="note">${to} · ${ago(p.ts)}</span></div>
-    <span style="margin-left:auto" class="row">${isNew(p)?'<span class="chip newchip">✨ New</span>':''}${p.status==='pending'?'<span class="chip pend">⏳ Waiting for approval</span>':''}<span class="chip">${p.kind==='photo'?'📸 Photo':'💌 '+esc(cap(W()))}</span></span></div>
+    <span style="margin-left:auto" class="row">${isNew(p)?'<span class="chip newchip">✨ New</span>':''}${p.status==='pending'?'<span class="chip pend">⏳ Waiting for approval</span>':''}<span class="chip">${{photo:'📸 Photo',video:'🎥 Video',voice:'🎤 Voice'}[p.kind]||'💌 '+esc(cap(W()))}</span></span></div>
    ${src?`<img class="photo" src="${esc(src)}" alt="${esc(p.title||'Shared photo')}" loading="lazy" referrerpolicy="no-referrer">`:''}
+   ${p.kind==='video'||p.kind==='voice'?mediaBox(p):''}
    <div class="${p.kind==='letter'?'letter paper-'+paper:''}" style="--c:${safeColor(pr.color)};${p.kind==='letter'?fontCss(pr.font):''}">${p.title?`<h3>${esc(p.title)}</h3>`:''}<div class="txt">${esc(p.text)}</div></div>
    ${f.reactions?`<div class="reacts">${L.reacts.map(r=>{const n=rs.filter(x=>x.r===r).length;return`<button data-react="${esc(r)}" aria-pressed="${myR?.r===r}" aria-label="${esc(stName(r))} reaction, ${n}">${stk(r,22)}${n||''}</button>`}).join('')}</div>`:''}
    ${f.comments?(()=>{const inner=`${cs.map(c=>`<div class="cmt"><b>${esc(name(c.uid))}</b>${esc(c.text)}</div>`).join('')}
@@ -461,6 +473,14 @@ function postCard(p){
      return P.comments==='closed'?`<details class="cmts"><summary>💬 ${cs.length?cs.length+' repl'+(cs.length>1?'ies':'y'):'Reply'}</summary><div class="stack-v" style="gap:6px;margin-top:8px">${inner}</div></details>`:`<div class="cmts">${inner}</div>`})():''}
    <div class="row acts">${admin()&&p.status==='pending'?'<button class="btn sm mint" data-approve>✅ Approve</button>':''}${p.kind==='letter'?'<button class="btn sm gh" data-print>🖨️ Print</button>':''}${(mine||admin())?'<button class="btn sm gh" data-del>🗑️ Remove</button>':''}</div>
   </article>`}
+/* videos and voice messages load only when someone taps play */
+const mediaCache={};
+const clock=s=>{s=Math.round(s||0);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function mediaEl(p,url){return p.kind==='video'?`<video controls playsinline src="${esc(url)}"></video>`:`<audio controls src="${esc(url)}"></audio>`}
+function mediaBox(p){const url=p.mediaUrl||mediaCache[p.id];
+  if(url)return `<div class="media">${mediaEl(p,url)}</div>`;
+  const len=p.seconds?` (${clock(p.seconds)})`:'';
+  return `<div class="media">${p.kind==='video'?`<button class="vplay" data-play aria-label="Play video${len}"><span>▶</span>Play video${len}</button>`:`<button class="btn yel play" data-play>▶ 🎤 Play voice message${len}</button>`}</div>`}
 const empty=(icon,msg)=>`<div class="card empty">${stk(icon,48)}<p>${msg}</p></div>`;
 const feed=list=>list.length?list.map(postCard).join(''):empty('sparkle','Nothing here yet. Be the first to share something!');
 
@@ -475,9 +495,11 @@ function todaysQuote(){const L=look(),q=pickOne(L.quotes,L.quoteMode,3);const i=
 function daysUntil(ds){if(!/^\d{4}-\d{2}-\d{2}$/.test(ds||''))return null;const [y,m,d]=ds.split('-').map(Number);const t=new Date(y,m-1,d),n=new Date();n.setHours(0,0,0,0);return Math.round((t-n)/864e5)}
 const ghost=(k,msg)=>`<div class="ghost">${HOMECARDS[k][0]} <b>${HOMECARDS[k][1]}</b><br><span class="note">${msg}</span></div>`;
 function homeCard(k){const L=look(),f=S.set.f,ed=S.edit;
-  if(k==='share')return (f.letters||f.photos)?`<div class="card"><h2>✍️ Share something</h2><div class="row">
+  if(k==='share')return (f.letters||f.photos||f.video||f.voice)?`<div class="card"><h2>✍️ Share something</h2><div class="row">
       ${f.letters?`<button class="btn pri" data-new="letter">💌 Write a ${esc(W())}</button>`:''}
-      ${f.photos?`<button class="btn mint" data-new="photo">📸 Post a photo</button>`:''}</div></div>`:(ed?ghost(k,'Turn Letters or Photos on in Hub rules.'):'');
+      ${f.photos?`<button class="btn mint" data-new="photo">📸 Post a photo</button>`:''}
+      ${f.video?`<button class="btn" data-new="video">🎥 Record a video</button>`:''}
+      ${f.voice?`<button class="btn" data-new="voice">🎤 Voice message</button>`:''}</div></div>`:(ed?ghost(k,'Turn something on in Hub rules.'):'');
   if(k==='announce'){if(ed)return `<div class="card hl"><h2>📣 News</h2><div contenteditable="plaintext-only" data-inline="announce" style="white-space:pre-wrap;min-height:1.5em" aria-label="Announcement">${esc(L.announce)}</div><p class="note" style="margin:6px 0 0">✏️ Tap the words to change them. Leave it empty to hide the card.</p></div>`;
     return L.announce.trim()?`<div class="card hl"><h2>📣 News</h2><p style="margin:0;white-space:pre-wrap">${esc(L.announce)}</p></div>`:''}
   if(k==='prompt'){const q=todaysPrompt();if(!f.letters)return ed?ghost(k,'Turn Letters on in Hub rules.'):'';
@@ -511,11 +533,11 @@ function vHome(){
 /* ---------- other tabs ---------- */
 function vLetters(){
   const segs=[['all','📬 All'],['to','📥 To me'],['from','📤 From me']];
-  const l=S.posts.filter(p=>p.kind==='letter').filter(p=>S.filter==='to'?(p.to===S.me.id||p.to==='all'):S.filter==='from'?p.uid===S.me.id:true);
-  return `<div class="row" style="justify-content:space-between;align-items:flex-start"><div class="seg" style="flex:1;max-width:460px">${segs.map(([k,t])=>`<button data-filter="${k}" aria-pressed="${S.filter===k}">${t}</button>`).join('')}</div><button class="btn pri" data-new="letter">💌 Write a ${esc(W())}</button></div>
+  const l=S.posts.filter(p=>p.kind==='letter'||p.kind==='voice').filter(p=>S.filter==='to'?(p.to===S.me.id||p.to==='all'):S.filter==='from'?p.uid===S.me.id:true);
+  return `<div class="row" style="justify-content:space-between;align-items:flex-start"><div class="seg" style="flex:1;max-width:460px">${segs.map(([k,t])=>`<button data-filter="${k}" aria-pressed="${S.filter===k}">${t}</button>`).join('')}</div><span class="row">${S.set.f.voice?'<button class="btn" data-new="voice">🎤 Voice message</button>':''}<button class="btn pri" data-new="letter">💌 Write a ${esc(W())}</button></span></div>
    <div class="stack-v" style="max-width:780px;gap:22px">${feed(l)}</div>`}
-function vPhotos(){const l=S.posts.filter(p=>p.kind==='photo');
-  return `<div class="row" style="justify-content:flex-end;margin-bottom:16px"><button class="btn mint" data-new="photo">📸 Post a photo</button></div>${l.length?`<div class="photos">${l.map(postCard).join('')}</div>`:empty('camera','No photos yet.')}`}
+function vPhotos(){const l=S.posts.filter(p=>p.kind==='photo'||p.kind==='video');
+  return `<div class="row" style="justify-content:flex-end;margin-bottom:16px">${S.set.f.video?'<button class="btn" data-new="video">🎥 Record a video</button>':''}<button class="btn mint" data-new="photo">📸 Post a photo</button></div>${l.length?`<div class="photos">${l.map(postCard).join('')}</div>`:empty('camera','No photos yet.')}`}
 function pageCard(id,big,p=prof(id)){
   const ban=p.bannerImg||(p.bannerId?drive(p.bannerId):'');
   const faves=(p.faves||[]).filter(x=>x&&(x.label||x.value));
@@ -565,7 +587,7 @@ function feedCard(){if(!draftPrefs)draftPrefs=clone(savedPrefs());const P=draftP
   return `<div class="card form" id="feedCard"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🏠 My home feed</h2><span class="chip">Just for me</span></div>
    <p class="note" style="margin:0">Your master settings for the page you land on and what your feed shows. They follow you to any device.</p>
    <div class="fq"><b>🚪 Open the hub on</b><div class="seg" style="margin:0">${L.tabs.filter(t=>tabOn(t.k)).map(t=>opt('start',t.k,`${esc(t.emoji||'')} ${esc(t.label)}`)).join('')}</div></div>
-   <div class="fq"><b>📰 Show in my feed</b><div class="chips">${tb('letters',P.letters,`💌 ${esc(cap(W()))}s`)}${tb('photos',P.photos,'📸 Photos')}${tb('mine',P.mine,'🙋 My own posts')}${tb('toMe',!P.toMe,`📮 ${esc(cap(W()))}s to other people`)}</div></div>
+   <div class="fq"><b>📰 Show in my feed</b><div class="chips">${tb('letters',P.letters,`💌 ${esc(cap(W()))}s`)}${tb('photos',P.photos,'📸 Photos')}${tb('videos',P.videos,'🎥 Videos')}${tb('voices',P.voices,'🎤 Voice messages')}${tb('mine',P.mine,'🙋 My own posts')}${tb('toMe',!P.toMe,'📮 Things sent to other people')}</div></div>
    <div class="fq"><b>👥 From</b><div class="chips"><button type="button" data-fall aria-pressed="${!P.from.length}">🌍 Everyone</button>${others.map(m=>`<button type="button" data-fwho="${esc(m.id)}" aria-pressed="${P.from.includes(m.id)}">${av(m.id)}${esc(m.name)}</button>`).join('')}</div>${P.from.length?'<span class="note">Only the people you picked (and you, if My own posts is on).</span>':''}</div>
    <div class="fq"><b>↕️ Order</b><div class="seg" style="margin:0">${opt('order','new','🆕 Newest first')}${opt('order','old','📜 Oldest first')}</div></div>
    <div class="fq"><b>🔢 How many at a time</b><div class="seg" style="margin:0">${[10,20,50,'all'].map(n=>opt('count',n,n==='all'?'All':n)).join('')}</div></div>
@@ -606,7 +628,7 @@ function rulesCard(s,tg){return `<div class="card form">
    <label class="f">Hub name <input id="sTitle" maxlength="40" value="${esc(s.title)}"></label>
    <label class="f">Tagline <input id="sTag" maxlength="80" value="${esc(s.tagline)}"></label>
    <div class="stack-v" style="gap:8px"><b>Version</b>${Object.entries(VERSIONS).map(([k,v])=>`<label class="opt"><input type="radio" name="ver" value="${k}" ${s.version===k?'checked':''}><span><b>${v.e} ${v.name}</b><br><span class="note">${v.d}</span></span></label>`).join('')}</div>
-   <div class="stack-v" style="gap:8px"><b>Sections</b>${tg('letters','💌 Letters')}${tg('photos','📸 Photos')}${tg('pages','🎀 Member pages')}${tg('comments','💬 Comments')}${tg('reactions','💖 Reactions')}${tg('toOne','📮 Letters addressed to one person')}</div>
+   <div class="stack-v" style="gap:8px"><b>Sections</b>${tg('letters','💌 Letters')}${tg('photos','📸 Photos')}${tg('video','🎥 Videos')}${tg('voice','🎤 Voice messages')}${tg('pages','🎀 Member pages')}${tg('comments','💬 Comments')}${tg('reactions','💖 Reactions')}${tg('toOne','📮 Letters addressed to one person')}</div>
    <label class="f">🔐 Join code <span class="note">(optional; people need it to ask to join. Leave blank so anyone with the link can ask.)</span><input id="sCode" maxlength="20" value="${esc(s.joinCode||'')}"></label>
    <label class="opt"><input type="checkbox" id="sAppr" ${s.approval?'checked':''}><span><b>✅ Approve posts before others see them</b><br><span class="note">Owners and grown-ups approve. Turned on by the Kids version.</span></span></label>
    <div class="row"><button class="btn pri" id="saveSet">💾 Save rules</button><span class="note" id="setMsg"></span></div></div>`}
@@ -703,30 +725,66 @@ async function shrink(file,max=1600,png){const img=await createImageBitmap(file)
 async function uploadPic(data,what){if(S.demo)return data;const j=await api('upload',{photo:data,what:what||''});return j.photoId}
 
 /* ---------- composer ---------- */
+/* ---------- recording (camera / microphone) ---------- */
+const LIMIT={video:60,voice:180};
+let rec=null;
+function stopStream(){if(rec?.stream)rec.stream.getTracks().forEach(t=>t.stop());if(rec?.timer)clearInterval(rec.timer)}
+function pickMime(kind){const opts=kind==='video'?['video/webm;codecs=vp8,opus','video/webm','video/mp4']:['audio/webm;codecs=opus','audio/webm','audio/mp4'];return opts.find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||''}
+function recUI(){const k=rec.kind,b=$('#recBtns'),t=$('#recTime');if(!b)return;
+  t.innerHTML=(rec.state==='rec'?'<span class="recdot"></span> ':'')+clock(rec.secs)+' / '+clock(LIMIT[k]);
+  b.innerHTML=rec.state==='rec'?'<button type="button" class="btn pri" id="recStop">⏹ Stop</button>':rec.blob?'<button type="button" class="btn" id="recAgain">↺ Record again</button>':`<button type="button" class="btn pri" id="recGo">🔴 Start recording</button>`;
+  const done=$('#recDone');if(rec.blob&&!done.dataset.u){done.dataset.u=1;done.innerHTML=(k==='video'?`<video controls playsinline src="${rec.url}"></video>`:`<audio controls src="${rec.url}"></audio>`)+`<span class="note">✅ Ready to post (${clock(rec.secs)}).</span>`}
+  if(!rec.blob){done.innerHTML='';delete done.dataset.u}
+  const live=$('#recLive');if(live)live.classList.toggle('hide',!(rec.state==='rec'||rec.state==='live'))}
+async function recStart(){const k=rec.kind;
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('This browser cannot record here. Try "Pick a file" instead.');
+  rec.stream=await navigator.mediaDevices.getUserMedia(k==='video'?{video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:true}:{audio:true});
+  if(k==='video'){const v=$('#recLive');v.srcObject=rec.stream;v.play().catch(()=>{})}
+  const mime=pickMime(k);rec.chunks=[];rec.mr=new MediaRecorder(rec.stream,{...(mime?{mimeType:mime}:{}),videoBitsPerSecond:700000,audioBitsPerSecond:48000});
+  rec.mr.ondataavailable=e=>{if(e.data.size)rec.chunks.push(e.data)};
+  rec.mr.onstop=()=>{const type=(rec.mr.mimeType||mime||(k==='video'?'video/webm':'audio/webm')).split(';')[0];rec.blob=new Blob(rec.chunks,{type});rec.url=URL.createObjectURL(rec.blob);rec.state='done';stopStream();recUI()};
+  rec.secs=0;rec.state='rec';rec.mr.start(1000);
+  rec.timer=setInterval(()=>{rec.secs++;if(rec.secs>=LIMIT[k])rec.mr.state==='recording'&&rec.mr.stop();recUI()},1000);recUI()}
+const blobToData=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(b)});
 function compose(kind,prompt){
-  const canTo=kind==='letter'&&S.set.f.toOne&&VERSIONS[rules().version]?.letters!==false;
-  $('#composer').innerHTML=`<h2>${kind==='photo'?'📸 Post a photo':'💌 Write a '+esc(W())}</h2>
+  stopStream();rec=(kind==='video'||kind==='voice')?{kind,state:'idle',secs:0}:null;
+  const canTo=kind!=='photo'&&S.set.f.toOne&&VERSIONS[rules().version]?.letters!==false;
+  const isMedia=!!rec;
+  $('#composer').innerHTML=`<h2>${{photo:'📸 Post a photo',video:'🎥 Record a video',voice:'🎤 Voice message'}[kind]||'💌 Write a '+esc(W())}</h2>
+   ${isMedia?`<div class="recbox">${kind==='video'?'<video id="recLive" class="hide" muted playsinline autoplay></video>':''}
+     <div class="row"><span id="recBtns"></span><span class="chip" id="recTime">0:00</span><label class="btn gh sm" style="cursor:pointer;margin-left:auto">📁 Or pick a file<input type="file" id="recFile" accept="${kind==='video'?'video/*':'audio/*'}" hidden></label></div>
+     <div id="recDone" class="stack-v" style="gap:6px"></div>
+     <span class="note">${kind==='video'?'Up to 1 minute.':'Up to 3 minutes.'} Your browser will ask to use the ${kind==='video'?'camera and microphone':'microphone'}.</span></div>`:''}
    ${canTo?`<label class="f">To <select id="cTo"><option value="all">Everyone</option>${people().filter(m=>m.id!==S.me.id).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>`:''}
    ${kind==='photo'?`<label class="f">Photo <input id="cImg" type="file" accept="image/*" required></label>`:''}
-   <label class="f">${kind==='photo'?'Caption title':'Title'} <input id="cTitle" maxlength="80" value="${esc(prompt||'')}"></label>
-   <label class="f">${kind==='photo'?'Caption':'Your '+esc(W())} <textarea id="cText" maxlength="4000" ${kind==='letter'?'required':''}></textarea></label>
+   <label class="f">${kind==='letter'?'Title':'Caption title'} <input id="cTitle" maxlength="80" value="${esc(prompt||'')}"></label>
+   <label class="f">${kind==='letter'?'Your '+esc(W()):'Caption <span class="note">(optional)</span>'} <textarea id="cText" maxlength="4000" ${kind==='letter'?'required':''} ${isMedia?'style="min-height:70px"':''}></textarea></label>
    ${kind==='letter'&&look().prompts.length?'<div><button class="btn sm yel" type="button" id="cIdea">💡 Need an idea?</button></div>':''}
    ${kind==='letter'?`<div><b>Paper</b><div class="seg" style="margin:6px 0 0">${PAPERS.map(([k,l],i)=>`<button type="button" data-paper="${k}" aria-pressed="${i===0}">${l}</button>`).join('')}</div></div>`:''}
    <div><b>Stickers</b> <span class="note">(up to 3)</span><div class="pick" style="margin-top:6px">${allStickers().map(x=>`<button type="button" data-cstk="${esc(x)}" aria-pressed="false" aria-label="${esc(stName(x))} sticker">${stk(x,30)}</button>`).join('')}</div></div>
    ${S.set.approval&&!admin()?'<p class="note" style="margin:0">A grown-up will approve this before others see it.</p>':''}
    <div class="row"><button class="btn pri" value="ok" id="cGo">📤 Post</button><button class="btn" value="cancel" formnovalidate>Cancel</button><span class="note" id="cMsg"></span></div>`;
-  $('#composer').dataset.kind=kind;$('#dlg').showModal()}
+  $('#composer').dataset.kind=kind;$('#dlg').showModal();if(rec)recUI()}
+$('#dlg').addEventListener('close',()=>{stopStream();if(rec&&rec.mr&&rec.mr.state==='recording'){try{rec.mr.stop()}catch{}}})
 $('#composer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.paper){e.preventDefault();b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}
   if(b.dataset.cstk){e.preventDefault();const on=b.getAttribute('aria-pressed')==='true',n=$$('#composer [data-cstk][aria-pressed=true]').length;if(on||n<3)b.setAttribute('aria-pressed',!on)}
+  if(b.id==='recGo'||b.id==='recAgain'){e.preventDefault();if(rec.url)URL.revokeObjectURL(rec.url);rec.blob=null;rec.url='';recUI();
+    if(b.id==='recGo'||b.id==='recAgain')recStart().catch(err=>{rec.state='idle';stopStream();$('#cMsg').textContent=/denied|allowed|Permission/i.test(err.message)?'The browser was not allowed to use the '+(rec.kind==='video'?'camera':'microphone')+'. Allow it in the browser settings, or pick a file.':err.message;recUI()})}
+  if(b.id==='recStop'){e.preventDefault();rec.mr?.state==='recording'&&rec.mr.stop()}
   if(b.id==='cIdea'){e.preventDefault();const ps=look().prompts.filter(x=>x.trim());if(ps.length)$('#cTitle').value=ps[Math.floor(Math.random()*ps.length)]}});
 $('#composer').addEventListener('submit',async e=>{
   if(e.submitter?.value!=='ok')return;e.preventDefault();
   const kind=$('#composer').dataset.kind,btn=$('#cGo');btn.disabled=true;$('#cMsg').textContent='Posting…';
   try{const file=$('#cImg')?.files?.[0];const photo=file?await shrink(file):'';
+    let media='',seconds=0;
+    if(rec){if(!rec.blob)throw new Error(kind==='video'?'Record or pick a video first.':'Record or pick a voice message first.');
+      if(rec.blob.size>24e6)throw new Error('That is too big to send. Try something shorter.');
+      $('#cMsg').textContent='Sending… this can take a moment';media=await blobToData(new Blob([rec.blob],{type:rec.blob.type.split(';')[0]}));seconds=rec.secs}
     const paper=$('#composer [data-paper][aria-pressed=true]')?.dataset.paper||'';const stickers=$$('#composer [data-cstk][aria-pressed=true]').map(b=>b.dataset.cstk);
-    const d={kind,to:$('#cTo')?.value||'all',title:$('#cTitle').value.trim(),text:$('#cText').value.trim(),photo,paper,stickers};
-    await act('post',d,()=>S.posts.unshift({id:'d'+Date.now(),uid:S.me.id,kind,to:d.to,title:d.title,text:d.text,img:photo,paper,stickers,ts:Date.now(),status:S.set.approval&&!admin()?'pending':'live'}));
+    const d={kind,to:$('#cTo')?.value||'all',title:$('#cTitle').value.trim(),text:$('#cText').value.trim(),photo,paper,stickers,media,seconds};
+    await act('post',d,()=>S.posts.unshift({id:'d'+Date.now(),uid:S.me.id,kind,to:d.to,title:d.title,text:d.text,img:photo,paper,stickers,ts:Date.now(),status:S.set.approval&&!admin()?'pending':'live',mediaUrl:rec?.url||'',seconds}));
+    if(rec)rec.url='';
     $('#dlg').close();if(kind==='photo'&&S.set.f.photos){S.tab='photos';render()}}
   catch(err){$('#cMsg').textContent='Could not post: '+err.message}finally{btn.disabled=false}});
 
@@ -762,6 +820,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     if(t.dataset.stk){const s=t.dataset.stk,a=draft.stickers;draft.stickers=a.includes(s)?a.filter(x=>x!==s):a.length<6?[...a,s]:a;render();return}
     if(t.id==='noBan'){draft.noBanner=true;draftBanner=null;render();return}}
   if('signout' in t.dataset){TOKEN='';store.set('gh_token','');gate('login');return}
+  if('play' in t.dataset){const card=t.closest('.post'),id=card?.dataset.id,p=S.posts.find(x=>x.id===id);if(!p)return;
+    const box=t.closest('.media');t.disabled=true;t.innerHTML=t.classList.contains('vplay')?'<span>⏳</span>Loading…':'⏳ Loading…';
+    try{let url=p.mediaUrl||mediaCache[id];if(!url){const j=await api('media',{postId:id});const bin=atob(j.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);url=mediaCache[id]=URL.createObjectURL(new Blob([u],{type:j.mime}))}
+      box.innerHTML=mediaEl(p,url);box.firstChild.play?.().catch(()=>{})}catch(err){t.disabled=false;t.textContent='▶ Try again';note('That did not play: '+err.message)}return}
   if('print' in t.dataset){const art=t.closest('.post');art.classList.add('printing');const off=()=>{art.classList.remove('printing');removeEventListener('afterprint',off)};addEventListener('afterprint',off);print();return}
   /* ✏️ Customize */
   if(S.edit){const L=draftLook;let hit=true;
@@ -855,6 +917,9 @@ document.addEventListener('input',e=>{const el=e.target;
   if(!draft)return;if(el.id==='dMood')draft.mood=el.value;if(el.id==='dBio')draft.bio=el.value;if(['dMood','dBio'].includes(el.id))$('#prev').innerHTML=previewCard()});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='hubTitleText'||e.target.id==='hubTag')){e.preventDefault();e.target.blur()}});
 document.addEventListener('change',async e=>{const el=e.target;
+  if(el.id==='recFile'&&el.files[0]&&rec){const f=el.files[0];if(f.size>24e6){$('#cMsg').textContent='That file is too big. Pick one under 24 MB, or record a short one.';return}
+    stopStream();if(rec.url)URL.revokeObjectURL(rec.url);rec.blob=f;rec.url=URL.createObjectURL(f);rec.state='done';
+    const m=document.createElement(rec.kind==='video'?'video':'audio');m.preload='metadata';m.onloadedmetadata=()=>{rec.secs=isFinite(m.duration)?Math.round(m.duration):0;$('#recDone').removeAttribute('data-u');recUI()};m.src=rec.url;recUI();return}
   if(el.id==='dPic'&&el.files[0]){draftPic=await shrink(el.files[0],600);$('#prev').innerHTML=previewCard()}
   if(el.id==='dBan'&&el.files[0]){draftBanner=await shrink(el.files[0],1400);draft.noBanner=false;$('#prev').innerHTML=previewCard()}
   if(!S.edit)return;
