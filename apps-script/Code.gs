@@ -1,8 +1,9 @@
 /**
- * Girls Hub — Apps Script backend (v2.5, 2026-12-09)
+ * Girls Hub — Apps Script backend (v2.6, 2026-12-09)
  * v2.5: per-post reaction sets, custom code on member pages, admin console actions (roles, bulk, replies).
  * Updating from an older version: paste this whole file over Code.gs, then Deploy → Manage deployments →
  * edit (pencil) → Version: New version → Deploy. The new sheet columns are added by themselves.
+ * v2.6: 📚 Cookbooks (Books + Recipes tabs). Each book is 🔒 just me, 👯 me + people I pick, or 🌍 published to the hub.
  * Bound to a Google Sheet. The GitHub page talks to this through the web app URL.
  *
  * SETUP
@@ -29,14 +30,16 @@ const TABS = {
   Members: ['Id', 'Name', 'PIN', 'Role', 'Color', 'Pattern', 'Stickers', 'Mood', 'Bio', 'PhotoId', 'Token', 'Joined', 'Status', 'MustChange', 'Note', 'BannerId', 'Font', 'Faves', 'Prefs', 'Code'],
   Posts: ['Id', 'UserId', 'Kind', 'To', 'Title', 'Text', 'PhotoId', 'Ts', 'Status', 'Paper', 'PostStickers', 'MediaId', 'MediaType', 'MediaSec', 'Reacts'],
   Comments: ['Id', 'PostId', 'UserId', 'Text', 'Ts'],
-  Reactions: ['Id', 'PostId', 'UserId', 'Reaction']
+  Reactions: ['Id', 'PostId', 'UserId', 'Reaction'],
+  Books: ['Id', 'OwnerId', 'Title', 'Emoji', 'Intro', 'Privacy', 'Helpers', 'Sections', 'CoverId', 'Look', 'Status', 'Ts', 'Updated'],
+  Recipes: ['Id', 'BookId', 'UserId', 'Name', 'Section', 'PhotoId', 'Servings', 'Prep', 'Cook', 'Ingredients', 'Steps', 'Notes', 'Source', 'Stickers', 'Ord', 'Ts']
 };
 const DEFAULTS = {
   title: 'Girls Hub',
   tagline: 'Letters, pictures and pages for each other',
   version: 'friends',
   approval: 'false',
-  features: JSON.stringify({ letters: true, photos: true, video: true, voice: true, pages: true, comments: true, reactions: true, toOne: true, postReacts: true, code: true, codeImgs: false }),
+  features: JSON.stringify({ letters: true, photos: true, video: true, voice: true, pages: true, comments: true, reactions: true, books: true, toOne: true, postReacts: true, code: true, codeImgs: false }),
   photoFolderId: '',
   joinCode: '',
   look: ''
@@ -120,7 +123,14 @@ function doPost(e) {
       codeOff: () => { need_(admin); const m = table_('Members').find(r => r.Id === b.id); if (!m) return { ok: false, error: 'Person not found.' }; const c = parse_(m.Code, {}); c.on = false; update_('Members', m.Id, { Code: JSON.stringify(c) }); return { ok: true }; },
       setRole: () => { need_(admin); return setRole_(me, b); },
       removeComment: () => removeComment_(me, admin, b),
-      bulk: () => { need_(admin); return bulk_(b); }
+      bulk: () => { need_(admin); return bulk_(b); },
+      books: () => books_(me, admin),
+      bookSave: () => bookSave_(me, admin, b),
+      bookDelete: () => bookDelete_(me, admin, b),
+      bookCopy: () => bookCopy_(me, admin, b),
+      bookApprove: () => { need_(admin); const bk = table_('Books').find(r => r.Id === b.id); if (bk) update_('Books', bk.Id, { Status: 'live' }); return books_(me, admin); },
+      recipeSave: () => recipeSave_(me, admin, b),
+      recipeDelete: () => recipeDelete_(me, admin, b)
     }[b.action];
     if (!fn) return json_({ ok: false, error: 'Unknown action' });
     const out = fn();
@@ -366,6 +376,14 @@ function purgeMember_(id) {
   keepRows_('Comments', r => r.UserId !== id && !postIds.has(r.PostId));
   keepRows_('Reactions', r => r.UserId !== id && !postIds.has(r.PostId));
   keepRows_('Members', r => r.Id !== id);
+  /* cookbooks: their own books (and every recipe in them), recipes they added to other books, and their spot as a helper */
+  const mine = new Set(table_('Books').filter(bk => bk.OwnerId === id).map(bk => bk.Id));
+  table_('Books').filter(bk => mine.has(bk.Id) && bk.CoverId).forEach(bk => trashFile_(bk.CoverId));
+  table_('Recipes').filter(r => (mine.has(r.BookId) || r.UserId === id) && r.PhotoId).forEach(r => trashFile_(r.PhotoId));
+  keepRows_('Recipes', r => !mine.has(r.BookId) && r.UserId !== id);
+  keepRows_('Books', r => !mine.has(r.Id));
+  table_('Books').filter(bk => String(bk.Helpers || '').split(',').indexOf(id) >= 0)
+    .forEach(bk => update_('Books', bk.Id, { Helpers: String(bk.Helpers).split(',').filter(x => x && x !== id).join(',') }));
 }
 function trashFile_(fileId) { try { DriveApp.getFileById(fileId).setTrashed(true); } catch (x) {} }
 /* rewrites a tab keeping only the rows that pass the test */
@@ -443,6 +461,13 @@ function isTrue_(v) { return v === true || String(v).toUpperCase() === 'TRUE'; }
 function newPin_() { return String(Math.floor(1000 + Math.random() * 9000)); }
 /* adds any header columns the Members tab is missing (for hubs made with an older version) */
 function ensureCols_() {
+  ['Books', 'Recipes'].forEach(name => {
+    if (sheet_(name)) return;
+    const sh = book_().insertSheet(name);
+    sh.appendRow(TABS[name]);
+    sh.getRange(1, 1, 1, TABS[name].length).setFontWeight('bold').setBackground('#ff4f8b').setFontColor('#ffffff');
+    sh.setFrozenRows(1);
+  });
   ['Members', 'Posts'].forEach(name => {
     const sh = sheet_(name); if (!sh) return;
     const have = sh.getRange(1, 1, 1, Math.max(1, sh.getLastColumn())).getValues()[0];
@@ -456,3 +481,133 @@ function need_(ok) { if (!ok) throw new Error('Only a grown-up or the owner can 
 function clip_(v, n) { return String(v || '').trim().slice(0, n); }
 function id_() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+
+/* ---------- 📚 cookbooks (v2.4) ----------
+   Privacy, picked by the book's owner:
+     private  🔒 only the owner sees it (hub owners and grown-ups don't see it either)
+     helpers  👯 the owner and the people they pick; those helpers can add and change recipes
+     hub      🌍 published: everyone signed in can read it; picked helpers can still edit
+   When the hub has "approve posts first" on, a member's published book waits for a grown-up
+   (the owner and helpers still see it meanwhile). Only the owner can change privacy, helpers or delete. */
+const BOOK_PRIVACY = ['private', 'helpers', 'hub'];
+function helpers_(bk) { return String(bk.Helpers || '').split(',').filter(String); }
+function canSeeBook_(me, admin, bk) {
+  if (bk.OwnerId === me.Id) return true;
+  const p = bk.Privacy || 'private';
+  if (p === 'private') return false;
+  if (helpers_(bk).indexOf(me.Id) >= 0) return true;
+  return p === 'hub' && (bk.Status !== 'pending' || admin);
+}
+function canEditBook_(me, bk) { return bk.OwnerId === me.Id || ((bk.Privacy || 'private') !== 'private' && helpers_(bk).indexOf(me.Id) >= 0); }
+function books_(me, admin) {
+  const bks = table_('Books').filter(bk => canSeeBook_(me, admin, bk));
+  const ids = new Set(bks.map(bk => bk.Id));
+  return {
+    ok: true, raw: true,
+    books: bks.map(bk => ({
+      id: bk.Id, owner: bk.OwnerId, title: bk.Title, emoji: bk.Emoji, intro: bk.Intro, privacy: bk.Privacy || 'private',
+      helpers: helpers_(bk), sections: String(bk.Sections || ''), coverId: bk.CoverId, look: parse_(bk.Look, {}),
+      status: bk.Status || 'live', ts: Number(bk.Ts) || 0, updated: Number(bk.Updated) || 0, canEdit: canEditBook_(me, bk)
+    })).sort((a, b) => b.updated - a.updated),
+    recipes: table_('Recipes').filter(r => ids.has(r.BookId)).map(r => ({
+      id: r.Id, bookId: r.BookId, uid: r.UserId, name: r.Name, section: r.Section, photoId: r.PhotoId, servings: r.Servings,
+      prep: r.Prep, cook: r.Cook, ingredients: r.Ingredients, steps: r.Steps, notes: r.Notes, source: r.Source,
+      stickers: String(r.Stickers || '').split(',').filter(String), ord: Number(r.Ord) || 0, ts: Number(r.Ts) || 0
+    }))
+  };
+}
+function bookLook_(l) {
+  l = l && typeof l === 'object' ? l : {};
+  const o = {}, str = (k, n) => { if (l[k] != null) o[k] = clip_(l[k], n); };
+  ['theme', 'paper', 'font', 'head'].forEach(k => str(k, 30));
+  ['accent', 'bg', 'ink', 'tint'].forEach(k => { if (/^#[0-9a-f]{3,8}$/i.test(String(l[k] || ''))) o[k] = l[k]; });
+  if (Array.isArray(l.stickers)) o.stickers = l.stickers.filter(okSticker_).slice(0, 6);
+  if (l.hubLook) o.hubLook = true;
+  return o;
+}
+function bookSave_(me, admin, b) {
+  const d = b.book || {}, all = table_('Books');
+  let bk = d.id ? all.find(r => r.Id === d.id) : null;
+  if (d.id && !bk) return { ok: false, error: 'That cookbook is gone.' };
+  if (bk && !canEditBook_(me, bk)) return { ok: false, error: 'Only the people working on this cookbook can change it.' };
+  const owner = !bk || bk.OwnerId === me.Id;
+  const patch = { Title: clip_(d.title, 60) || 'My cookbook', Emoji: clip_(d.emoji, 8) || '📖', Intro: clip_(d.intro, 2000), Sections: clip_(d.sections, 600), Look: JSON.stringify(bookLook_(d.look)), Updated: Date.now() };
+  if (d.cover) patch.CoverId = savePhoto_(d.cover, me.Name + ' cookbook cover');
+  else if (d.coverId === '') patch.CoverId = '';
+  if (owner) {
+    const privacy = BOOK_PRIVACY.indexOf(d.privacy) >= 0 ? d.privacy : 'private';
+    const ok = new Set(table_('Members').filter(m => m.Status !== 'pending' && m.Id !== me.Id).map(m => m.Id));
+    patch.Privacy = privacy;
+    patch.Helpers = (Array.isArray(d.helpers) ? d.helpers : []).filter(x => ok.has(x)).slice(0, 30).join(',');
+    const approval = String(getSettings_().approval) === 'true';
+    const wasLive = bk && (bk.Privacy === 'hub') && bk.Status !== 'pending';
+    patch.Status = privacy === 'hub' && approval && !admin && !wasLive ? 'pending' : 'live';
+  }
+  if (bk) {
+    if (patch.CoverId !== undefined && bk.CoverId && patch.CoverId !== bk.CoverId) trashFile_(bk.CoverId);
+    update_('Books', bk.Id, patch);
+  } else {
+    append_('Books', Object.assign({ Id: id_(), OwnerId: me.Id, Ts: Date.now() }, patch));
+  }
+  const out = books_(me, admin);
+  out.savedId = bk ? bk.Id : table_('Books').filter(r => r.OwnerId === me.Id).sort((a, c) => Number(c.Ts) - Number(a.Ts))[0].Id;
+  return out;
+}
+function bookDelete_(me, admin, b) {
+  const bk = table_('Books').find(r => r.Id === b.id);
+  if (!bk) return books_(me, admin);
+  if (bk.OwnerId !== me.Id) return { ok: false, error: 'Only the person who made this cookbook can delete it.' };
+  if (bk.CoverId) trashFile_(bk.CoverId);
+  table_('Recipes').filter(r => r.BookId === bk.Id && r.PhotoId).forEach(r => trashFile_(r.PhotoId));
+  keepRows_('Recipes', r => r.BookId !== bk.Id);
+  remove_('Books', bk.Id);
+  return books_(me, admin);
+}
+/* "Make my own copy": a new 🔒 private book for me with copies of the recipes (and their pictures) */
+function copyPic_(id, who) {
+  if (!id) return '';
+  try { const f = DriveApp.getFileById(id).makeCopy(who + ' copy ' + new Date().toISOString().slice(0, 10)); f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); return f.getId(); } catch (x) { return ''; }
+}
+function bookCopy_(me, admin, b) {
+  const bk = table_('Books').find(r => r.Id === b.id);
+  if (!bk || !canSeeBook_(me, admin, bk)) return { ok: false, error: 'That cookbook is gone.' };
+  const nid = id_(), t = Date.now();
+  append_('Books', { Id: nid, OwnerId: me.Id, Title: clip_('My ' + bk.Title, 60), Emoji: bk.Emoji, Intro: bk.Intro, Privacy: 'private', Helpers: '', Sections: bk.Sections, CoverId: copyPic_(bk.CoverId, me.Name), Look: bk.Look, Status: 'live', Ts: t, Updated: t });
+  const rows = table_('Recipes').filter(r => r.BookId === bk.Id).map(r => {
+    const o = Object.assign({}, r, { Id: id_() + Math.random().toString(36).slice(2, 5), BookId: nid, UserId: me.Id, PhotoId: copyPic_(r.PhotoId, me.Name), Ts: t });
+    return TABS.Recipes.map(k => o[k] === undefined ? '' : o[k]);
+  });
+  if (rows.length) sheet_('Recipes').getRange(sheet_('Recipes').getLastRow() + 1, 1, rows.length, TABS.Recipes.length).setValues(rows);
+  const out = books_(me, admin); out.savedId = nid; return out;
+}
+function recipeSave_(me, admin, b) {
+  const d = b.recipe || {};
+  const rec = d.id ? table_('Recipes').find(r => r.Id === d.id) : null;
+  const bk = table_('Books').find(r => r.Id === (rec ? rec.BookId : d.bookId));
+  if (!bk || !canEditBook_(me, bk)) return { ok: false, error: 'Only the people working on this cookbook can add recipes.' };
+  if (!clip_(d.name, 80)) return { ok: false, error: 'Give the recipe a name.' };
+  const num = v => { const n = Number(v); return isFinite(n) && n > 0 ? Math.round(n) : ''; };
+  const patch = {
+    Name: clip_(d.name, 80), Section: clip_(d.section, 60), Servings: clip_(d.servings, 20), Prep: num(d.prep), Cook: num(d.cook),
+    Ingredients: clip_(d.ingredients, 4000), Steps: clip_(d.steps, 8000), Notes: clip_(d.notes, 2000),
+    Source: /^https?:\/\//.test(String(d.source || '')) ? clip_(d.source, 500) : '', Stickers: (d.stickers || []).filter(okSticker_).slice(0, 4).join(',')
+  };
+  if (d.photo) patch.PhotoId = savePhoto_(d.photo, me.Name + ' recipe');
+  else if (d.photoId === '') patch.PhotoId = '';
+  if (rec) {
+    if (patch.PhotoId !== undefined && rec.PhotoId && patch.PhotoId !== rec.PhotoId) trashFile_(rec.PhotoId);
+    update_('Recipes', rec.Id, patch);
+  } else append_('Recipes', Object.assign({ Id: id_(), BookId: bk.Id, UserId: me.Id, Ord: Date.now(), Ts: Date.now() }, patch));
+  update_('Books', bk.Id, { Updated: Date.now() });
+  return books_(me, admin);
+}
+function recipeDelete_(me, admin, b) {
+  const rec = table_('Recipes').find(r => r.Id === b.id);
+  if (!rec) return books_(me, admin);
+  const bk = table_('Books').find(r => r.Id === rec.BookId);
+  if (!bk || !canEditBook_(me, bk)) return { ok: false, error: 'Only the people working on this cookbook can remove recipes.' };
+  if (rec.PhotoId) trashFile_(rec.PhotoId);
+  remove_('Recipes', rec.Id);
+  return books_(me, admin);
+}

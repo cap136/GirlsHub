@@ -1,4 +1,4 @@
-/* ===== Girls Hub v2.5 (2026-12-09) — shared code for index.html (the hub) and admin.html (the admin page).
+/* ===== Girls Hub v2.6 (2026-12-09) — v2.6 adds 📚 Cookbooks (cookbook.js) — shared code for index.html (the hub) and admin.html (the admin page).
    Settings like the web app link live in config.js. */
 const CFG=window.GH_CONFIG||{};
 const MODE=window.GH_MODE==='admin'?'admin':'hub';
@@ -32,7 +32,7 @@ const THEMES={
 const NIGHT={bg1:'#1d1924',bg2:'#2a2233',card:'#25212c',ink:'#f4f0f7',mute:'#b8afc4',line:'#4a4256',soft:'#2f2a37'};
 const FONTS={playful:{n:'Playful',h:'Fredoka',b:'Nunito'},handwritten:{n:'Handwritten',h:'Patrick Hand',b:'Patrick Hand'},bubbly:{n:'Bubbly',h:'Baloo 2',b:'Baloo 2'},clean:{n:'Clean',h:'Inter',b:'Inter'},storybook:{n:'Storybook',h:'Lora',b:'Nunito'}};
 const HOMECARDS={welcome:['','Welcome'],links:['','Links'],share:['','Share something'],announce:['','Announcement'],quote:['','Quote of the day'],prompt:['','Journal prompt'],countdown:['','Countdown'],feed:['','Newest posts'],who:['',"Who's here"],about:['','About this hub']};
-const TAB_DEF=[{k:'home',emoji:'',label:'Home'},{k:'letters',emoji:'',label:'Letters'},{k:'photos',emoji:'',label:'Photos'},{k:'pages',emoji:'',label:'Pages'},{k:'mine',emoji:'',label:'My page'}];
+const TAB_DEF=[{k:'home',emoji:'',label:'Home'},{k:'letters',emoji:'',label:'Letters'},{k:'photos',emoji:'',label:'Photos'},{k:'pages',emoji:'',label:'Pages'},{k:'books',emoji:'',label:'Cookbooks'},{k:'mine',emoji:'',label:'My page'}];
 const PROMPTS={
   girls:['What made you smile this week?','Tell us about something you are looking forward to.','What song is stuck in your head right now?','Describe your perfect cozy day.','What is something new you learned lately?','Who are you thankful for this week, and why?','If we could all go anywhere together, where would we go?'],
   kids:['What was the best part of your day?','Draw or tell about your favourite animal.','What made you laugh today?','What is your favourite snack?','If you could have any superpower, what would it be?','Tell about a friend who was kind to you.'],
@@ -63,7 +63,7 @@ const LOOK_DEF={emoji:false,theme:'bubblegum',acc:'',bg:'',ink:'',hink:'',font:'
   announce:'',countdown:{name:'',date:''},prompts:[...PROMPTS.girls],promptMode:'daily',quotes:[...QUOTES],quoteMode:'daily',
   welcome:'',links:[],gateMsg:'',shape:'round',lines:'chunky',size:'normal',headAlign:'left',headSize:'normal',saved:[]};
 const SHAPES={shape:[['round','Round',14],['soft','Soft',6],['square','Square',1]],lines:[['chunky','Chunky','3px solid'],['thin','Thin','1.5px solid'],['none','No lines','0 solid']],size:[['small','Small',.9],['normal','Normal',1],['big','Big',1.15]],headAlign:[['left','Left'],['center','Centred']],headSize:[['short','Short'],['normal','Normal'],['tall','Tall']]};
-const DEF={title:'Girls Hub',tagline:'Letters, pictures and pages for each other',version:'friends',approval:false,look:{},f:{letters:true,photos:true,video:true,voice:true,pages:true,comments:true,reactions:true,toOne:true,postReacts:true,code:true,codeImgs:false}};
+const DEF={title:'Girls Hub',tagline:'Letters, pictures and pages for each other',version:'friends',approval:false,look:{},f:{letters:true,photos:true,video:true,voice:true,pages:true,books:true,comments:true,reactions:true,toOne:true,postReacts:true,code:true,codeImgs:false}};
 
 let API=API_URL||store.get('gh_api'),TOKEN=store.get('gh_token');
 const S={demo:!API,me:{id:'demo-me',name:'You',role:'owner'},set:clone(DEF),members:[],posts:[],comments:[],reacts:[],tab:MODE==='admin'?'overview':'home',filter:'all',open:null,edit:false,ptab:'look'};
@@ -185,10 +185,10 @@ async function api(action,data={}){
   return j}
 function take(j){if(!j.settings)return;S.set={...clone(DEF),...j.settings,look:j.settings.look||{},f:{...DEF.f,...(j.settings.f||{})}};S.me=j.me;S.members=j.members||[];S.posts=j.posts||[];S.comments=j.comments||[];S.reacts=j.reacts||[];if(j.pinFor)S.pinFor=j.pinFor;
   if(!landed&&MODE==='admin'){landed=true}
-  if(!landed){landed=true;const st=savedPrefs().start;if(st&&(st==='home'||st==='mine'||S.set.f[st]))S.tab=st;store.set('gh_seen',String(Date.now()))}
+  if(!landed){landed=true;const st=savedPrefs().start;if(st&&!cbWant&&(st==='home'||st==='mine'||S.set.f[st]))S.tab=st;store.set('gh_seen',String(Date.now()))}
   render();if(S.me?.mustChange)gate('newpin')}
 async function act(action,data,demoFn){if(S.demo){demoFn&&demoFn();render();return}take(await api(action,data))}
-async function refresh(){if(S.demo||!TOKEN||document.hidden||$('#dlg').open||draft||draftPrefs||draftCode||S.edit||S.rxEdit||(S.tab==='pages'&&S.open))return;try{take(await api('load'))}catch{}}
+async function refresh(){if(S.demo||!TOKEN||document.hidden||$('#dlg').open||draft||draftPrefs||draftCode||S.edit||S.rxEdit||(S.tab==='pages'&&S.open)||(typeof CB!=='undefined'&&CB.edit))return;try{take(await api('load'))}catch{}}
 
 /* ---------- gate (setup, sign in, ask to join, new PIN) ---------- */
 function hello(j){S.set.title=j.title||S.set.title;S.needsCode=!!j.needsCode;if(j.look&&typeof j.look==='object'&&!S.me.prefs){S.set.look=j.look;applyLook()}}
@@ -548,14 +548,14 @@ function vPosts(){const q=AF.q.toLowerCase();
    ${postsTable(list)}<p class="a-muted sm">Select a post's title to open it as members see it. The small stickers show which reactions that post allows.</p></section>`}
 function vApprovals(){const pend=S.posts.filter(p=>p.status==='pending');
   return `<section class="a-card"><div class="a-head"><h2>Approvals <span class="a-count">${pend.length}</span></h2><span class="a-muted">${S.set.approval?'Approval is on. Posts from members wait here until an owner or grown-up approves them.':'Approval is off, so posts go up right away. Turn it on in Settings.'}</span></div>
-   ${postsTable(pend,{empty:'Nothing is waiting.'})}</section>`}
+   ${postsTable(pend,{empty:'Nothing is waiting.'})}</section>${typeof cbApprovals==='function'?cbApprovals():''}`}
 function vComments(){const q=AF.cq.toLowerCase();
   const list=S.comments.filter(c=>!q||c.text.toLowerCase().includes(q)||name(c.uid).toLowerCase().includes(q)).sort((a,b)=>b.ts-a.ts);
   return `<section class="a-card"><div class="a-head"><h2>Replies <span class="a-count">${list.length}</span></h2><div class="a-tools"><input class="a-input" id="afC" data-af="cq" type="search" placeholder="Search replies or names" value="${esc(AF.cq)}" aria-label="Search replies"></div></div>
    <div class="a-scroll"><table class="a-tbl"><thead><tr><th>Reply</th><th>By</th><th>On</th><th>When</th><th><span class="sr">Actions</span></th></tr></thead><tbody>
    ${list.map(c=>{const p=S.posts.find(x=>x.id===c.postId)||{};return `<tr><td>${esc(c.text)}</td><td class="nw">${esc(name(c.uid))}</td><td><button class="a-link" data-apost="${esc(p.id||'')}">${esc(clipTxt(p.title||p.text||kindLbl(p),40))}</button><div class="a-muted sm">by ${esc(name(p.uid))}</div></td><td class="nw">${fmtDT(c.ts)}</td><td class="a-acts"><button class="a-btn sm danger" data-rmc="${esc(c.id)}">Remove</button></td></tr>`}).join('')||'<tr><td colspan="5" class="a-muted">No replies.</td></tr>'}</tbody></table></div></section>`}
 
-const FEAT=[['letters',()=>cap(W())+'s','Written posts, with paper and stickers.'],['photos','Photos','Picture posts, saved to the Drive photo folder.'],['video','Videos','Recorded or uploaded, up to 1 minute. Kept private.'],['voice','Voice messages','Up to 3 minutes. Kept private.'],['pages','Member pages','Everyone gets a page they can decorate.'],['comments','Replies','People can reply under posts.'],['reactions','Reactions','Sticker reactions on posts.'],['postReacts','Pick reactions per post','The person posting chooses which reactions their post allows. Otherwise every post uses the hub set (Customize, Look).'],['toOne',()=>cap(W())+'s to one person','Address a '+W()+' to one person. Everyone can still read it.'],['code','Custom code on member pages','People who know HTML, CSS or JavaScript can add their own section to their page. It runs in a locked box with no access to sign-ins, PINs or other people\'s posts.'],['codeImgs','Outside pictures in custom code','Lets custom code load pictures from other websites. Off keeps everything inside the hub (and stops outside sites from seeing who visits).']];
+const FEAT=[['letters',()=>cap(W())+'s','Written posts, with paper and stickers.'],['photos','Photos','Picture posts, saved to the Drive photo folder.'],['video','Videos','Recorded or uploaded, up to 1 minute. Kept private.'],['voice','Voice messages','Up to 3 minutes. Kept private.'],['pages','Member pages','Everyone gets a page they can decorate.'],['books','Cookbooks','Recipe books. New books are private to the person who makes them; they choose to keep it private, share it with people they pick, or publish it to the hub.'],['comments','Replies','People can reply under posts.'],['reactions','Reactions','Sticker reactions on posts.'],['postReacts','Pick reactions per post','The person posting chooses which reactions their post allows. Otherwise every post uses the hub set (Customize, Look).'],['toOne',()=>cap(W())+'s to one person','Address a '+W()+' to one person. Everyone can still read it.'],['code','Custom code on member pages','People who know HTML, CSS or JavaScript can add their own section to their page. It runs in a locked box with no access to sign-ins, PINs or other people\'s posts.'],['codeImgs','Outside pictures in custom code','Lets custom code load pictures from other websites. Off keeps everything inside the hub (and stops outside sites from seeing who visits).']];
 function vRules(){const s=S.set;return `<div class="a-settings">
   <section class="a-card"><h2>General</h2><div class="a-grid2"><label class="a-field">Hub name<input class="a-input" id="sTitle" maxlength="40" value="${esc(s.title)}"></label><label class="a-field">Tagline<input class="a-input" id="sTag" maxlength="80" value="${esc(s.tagline)}"></label></div></section>
   <section class="a-card"><h2>Version</h2><p class="a-muted sm">Changing the version also sets approval and one-person ${esc(W())}s to that version's defaults.</p><div class="a-radios">${Object.entries(VERSIONS).map(([k,v])=>`<label class="a-radio"><input type="radio" name="ver" value="${k}" ${s.version===k?'checked':''}><span><b>${v.name}</b><span class="a-muted sm">${v.d}</span></span></label>`).join('')}</div></section>
@@ -681,7 +681,7 @@ function render(){
     $('#view').innerHTML=prev?(S.edit?'':`<div class="a-card a-callout a-row"><span>This is what members see. Open the customizer to change colours, fonts, cards, tabs and reactions.</span><button class="a-btn pri" data-customize>Customize</button></div>`)+vHome()
       :({overview:vOverview,people:vPeople,posts:vPosts,approvals:vApprovals,comments:vComments,rules:vRules,share:vShare}[S.tab]||vOverview)();
     renderPanel();if(S.demo&&!S.edit)note('Sample hub. Connect your Apps Script to manage your real one.',true);return}
-  $('#view').innerHTML=({home:vHome,letters:vLetters,photos:vPhotos,pages:vPages,mine:vMine,about:vAbout}[S.tab]||vHome)();
+  $('#view').innerHTML=({home:vHome,letters:vLetters,photos:vPhotos,pages:vPages,mine:vMine,books:()=>typeof vBooks==='function'?vBooks():'',about:vAbout}[S.tab]||vHome)();
   renderPanel();
   if(S.demo&&!S.edit)note('Sample hub. Connect your Apps Script to start your real one.',true);
 }
@@ -761,6 +761,7 @@ $('#composer').addEventListener('submit',async e=>{
 /* ---------- clicks ---------- */
 $('#editBtn').addEventListener('click',startEdit);
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||t.closest('#gate')||t.closest('#composer'))return;
+  if(t.dataset.tab==='books'&&typeof CB!=='undefined'){CB.open=null;CB.edit=null;CB.draft=null;if(!S.demo&&CB.books)cbLoad(true).then(()=>S.tab==='books'&&render())}
   if(t.dataset.tab==='home'&&MODE==='admin'&&!S.edit){S.adet=null;S.aopen=null;startEdit();return}
   if(t.dataset.tab){if(S.edit&&t.dataset.tab!=='home'){if(dirty()&&!t.dataset.sure){t.dataset.sure=1;note('You have unsaved changes in Design. Tap the section again to leave without saving.');return}S.edit=false;draftLook=null;draftRules=null}S.tab=t.dataset.tab;S.open=null;S.adet=null;S.aopen=null;S.rxEdit=null;AF.sel.clear();AF.q='';AF.sort='';draftCode=null;draft=null;draftPic=null;draftBanner=null;draftPrefs=null;S.more=1;render();scrollTo(0,0);return}
   if('customize' in t.dataset){startEdit();return}
@@ -958,4 +959,222 @@ else if(!TOKEN){render();gate('login');api('hello').then(j=>{hello(j);const g=$(
 else{render();note('Loading your hub…',true);api('load').then(j=>{take(j);note('')}).catch(err=>note(err.message,true))}
 setInterval(refresh,45000);
 document.addEventListener('visibilitychange',refresh);
+
+/* ===== Girls Hub 📚 Cookbooks (v1.0, 2026-12-09) =====
+   Loaded after hub.js on index.html and admin.html. Brings the Home Hub cookbook look
+   (themes, papers, fonts, page-by-page reading, printing) into the hub, plus hub stickers.
+   Each book has a privacy choice, picked by the person who made it:
+     🔒 Just me        – only you see it
+     👯 Me + people I pick – they can add and change recipes with you
+     🌍 Published      – everyone in the hub can read it (people you pick can still help)
+   Anyone who can read a book can make their own 🔒 private copy of it. */
+
+const CB_THEMES={
+  hub:{n:'Match my hub',e:'💖',paper:'white',font:'Nunito',head:'Fredoka',accent:'',bg:'',ink:''},
+  classic:{n:'Classic',e:'📖',paper:'cream',font:'Lora',head:'Playfair Display',accent:'#7a5cc2',bg:'#2b2140',ink:'#2a2233'},
+  cozy:{n:'Cozy lavender',e:'💜',paper:'dots',font:'Nunito',head:'Fredoka',accent:'#8f73d1',bg:'#b7a2e8',ink:'#2a2233'},
+  farmhouse:{n:'Farmhouse',e:'🌾',paper:'kraft',font:'Kalam',head:'Amatic SC',accent:'#56704f',bg:'#3d4a3e',ink:'#33291f'},
+  holiday:{n:'Holiday',e:'🎄',paper:'linen',font:'Lora',head:'Playfair Display',accent:'#b3263a',bg:'#1f3d2b',ink:'#2a2233'},
+  vintage:{n:'Vintage recipe card',e:'🗃️',paper:'card',font:'Special Elite',head:'Special Elite',accent:'#b03a2e',bg:'#5a4636',ink:'#2b2b2b'},
+  bright:{n:'Bright & fun',e:'🌈',paper:'gingham',font:'Nunito',head:'Baloo 2',accent:'#e8457f',bg:'#ffcf3f',ink:'#222222'},
+  garden:{n:'Garden party',e:'🌷',paper:'floral',font:'Lora',head:'Caveat',accent:'#3f8f6b',bg:'#a7d3b5',ink:'#24352c'},
+  bistro:{n:'Chalkboard bistro',e:'🍷',paper:'chalk',font:'Patrick Hand',head:'Permanent Marker',accent:'#f2c14e',bg:'#1d2421',ink:'#f3f1e8'}};
+const CB_PAPERS=[['cream','Cream'],['white','White'],['kraft','Kraft'],['lined','Lined'],['grid','Grid'],['dots','Dots'],['linen','Linen'],['card','Recipe card'],['floral','Floral'],['gingham','Gingham'],['chalk','Chalkboard']];
+const CB_FONTS=['Lora','Playfair Display','Nunito','Fredoka','Kalam','Caveat','Patrick Hand','Amatic SC','Special Elite','Baloo 2','Permanent Marker'];
+const CB_PRIV={private:['🔒','Just me','Only you can see it.'],helpers:['👯','Me + people I pick','You and the people you pick can see it and add or change recipes.'],hub:['🌍','Published to the hub','Everyone in the hub can read it. People you pick can still help.']};
+const CB_EMOJI='📖 🍪 🧁 🎂 🍰 🥧 🍝 🍲 🥗 🍕 🌮 🥞 🍓 🍋 🍎 🥑 ☕ 🫖 🎄 🎃 🌷 💜 💕 ⭐'.split(' ');
+
+const CB={books:null,recipes:[],open:null,page:0,edit:null,draft:null,seg:'all',busy:false,err:''};
+
+/* ---------- data ---------- */
+function cbDemo(){const t=Date.now();
+  CB.books=[{id:'b1',owner:'demo-me',title:'Sleepover Snacks',emoji:'🍿',intro:'Everything we make when everyone stays over.',privacy:'helpers',helpers:['m1'],sections:'Sweet, Salty',look:{theme:'bright',stickers:['heart','star']},status:'live',updated:t,canEdit:true},
+    {id:'b2',owner:'m1',title:"Maya's Cozy Soups",emoji:'🍲',intro:'Soups for rainy days.',privacy:'hub',helpers:[],sections:'',look:{theme:'cozy'},status:'live',updated:t-9e6,canEdit:false},
+    {id:'b3',owner:'demo-me',title:'My Secret Recipes',emoji:'🤫',intro:'',privacy:'private',helpers:[],sections:'',look:{theme:'vintage'},status:'live',updated:t-2e7,canEdit:true}];
+  CB.recipes=[{id:'r1',bookId:'b1',uid:'demo-me',name:'Puppy Chow',section:'Sweet',servings:'8',prep:10,cook:5,ingredients:'9 cups rice cereal\n1 cup chocolate chips\n1/2 cup peanut butter\n1 1/2 cups powdered sugar',steps:'Melt the chocolate chips and peanut butter together.\nPour over the cereal and stir.\nShake it in a bag with the powdered sugar.',notes:'Double it. Trust me.',stickers:['heart'],ord:1},
+    {id:'r2',bookId:'b1',uid:'m1',name:'Ranch Pretzels',section:'Salty',servings:'6',prep:5,cook:15,ingredients:'1 bag pretzels\n1 packet ranch mix\n1/2 cup oil',steps:'Mix the oil and ranch.\nToss the pretzels.\nBake at 250°F for 15 minutes.',notes:'',stickers:[],ord:2},
+    {id:'r3',bookId:'b2',uid:'m1',name:'Tomato Soup',section:'',servings:'4',prep:10,cook:30,ingredients:'2 cans tomatoes\n1 onion\n2 cups broth\nsplash of cream',steps:'Cook the onion.\nAdd tomatoes and broth and simmer.\nBlend and stir in the cream.',notes:'Grilled cheese on the side.',stickers:[],ord:1}]}
+async function cbLoad(force){if(CB.books&&!force)return;
+  if(S.demo){if(!CB.books)cbDemo();return}
+  CB.busy=true;try{cbTake(await api('books'))}catch(e){CB.err=e.message}CB.busy=false}
+function cbTake(j){CB.books=j.books||[];CB.recipes=j.recipes||[];CB.err='';if(j.savedId)CB.open=j.savedId}
+const cbBook=id=>(CB.books||[]).find(b=>b.id===id);
+const cbMine=b=>b.owner===S.me.id;
+const cbRecipes=b=>CB.recipes.filter(r=>r.bookId===b.id);
+const cbTheme=b=>{const L=b.look||{},T=CB_THEMES[L.theme]||CB_THEMES.classic;return{...T,...Object.fromEntries(['paper','font','head','accent','bg','ink'].filter(k=>L[k]).map(k=>[k,L[k]]))}};
+const cbPic=b=>b.coverImg||(b.coverId?drive(b.coverId):'');
+const rPic=r=>r.img||(r.photoId?drive(r.photoId):'');
+const lines=t=>String(t||'').split(/\n+/).map(s=>s.replace(/^\s*(\d+[.)]|[-•*])\s*/,'').trim()).filter(Boolean);
+const secList=b=>String(b.sections||'').split(/\s*,\s*/).filter(Boolean);
+function cbBadge(b){const p=CB_PRIV[b.privacy]||CB_PRIV.private;return `<span class="chip" title="${esc(p[2])}">${EM(p[0])}${esc(p[1])}</span>${b.status==='pending'?'<span class="chip">'+EM('⏳')+'Waiting for approval</span>':''}`}
+
+/* ---------- the shelf ---------- */
+function vBooks(){
+  if(CB.books===null){cbLoad().then(()=>S.tab==='books'&&render());return `<div class="card empty">${stk('book',48)}<p>Opening the cookbooks…</p></div>`}
+  if(CB.edit)return CB.edit==='book'?cbBookForm():cbRecipeForm();
+  if(CB.open&&cbBook(CB.open))return cbReader(cbBook(CB.open));
+  CB.open=null;
+  const segs=[['all',EM('📚')+'All'],['mine',EM('✨')+'Mine'],['shared',EM('👯')+'Shared with me'],['hub',EM('🌍')+'Published']];
+  const l=CB.books.filter(b=>CB.seg==='mine'?cbMine(b):CB.seg==='shared'?(!cbMine(b)&&b.helpers.includes(S.me.id)):CB.seg==='hub'?b.privacy==='hub':true);
+  return `${CB.err?`<div class="card hl">${EM('⚠️')}${esc(CB.err)}</div>`:''}
+   <div class="row" style="justify-content:space-between;align-items:flex-start"><div class="seg" style="flex:1;max-width:620px">${segs.map(([k,t])=>`<button data-cbseg="${k}" aria-pressed="${CB.seg===k}">${t}</button>`).join('')}</div>
+   <button class="btn pri" data-cbnew>${EM('➕')}New cookbook</button></div>
+   ${l.length?`<div class="cb-shelf">${l.map(cbSpine).join('')}</div>`:empty('book',CB.seg==='mine'||!CB.books.length?'No cookbooks yet. Tap '+EM('➕')+'New cookbook to start one. It stays private to you unless you choose to share it.':'Nothing here yet.')}
+   <p class="note" style="margin-top:16px">${EM('🔒')}New cookbooks are private to you. You choose who else can see each one.</p>`}
+function cbSpine(b){const T=cbTheme(b),n=cbRecipes(b).length,img=cbPic(b);
+  return `<button class="cb-spine" data-cbopen="${esc(b.id)}" style="--cbbg:${esc(T.bg||'var(--acc)')};--cbacc:${esc(T.accent||'var(--acc)')}">
+   <span class="cb-cv p-${esc(T.paper)}" style="font-family:'${esc(T.head)}',serif">${img?`<img src="${esc(img)}" alt="">`:`<span class="cb-em">${esc(b.emoji||'📖')}</span>`}<b>${esc(b.title)}</b></span>
+   <span class="cb-meta"><span>${n} recipe${n===1?'':'s'} · by ${esc(cbMine(b)?'you':name(b.owner))}</span><span class="row" style="gap:4px">${cbBadge(b)}</span></span></button>`}
+
+/* ---------- reading a book (one page at a time, swipe or arrows) ---------- */
+function cbPages(b){const T=cbTheme(b),R=cbRecipes(b),secs=secList(b),P=[];
+  const rank=s=>!s?-1:secs.indexOf(s)>-1?secs.indexOf(s):500;
+  R.sort((a,c)=>rank(a.section)-rank(c.section)||String(a.section||'').localeCompare(c.section||'')||a.ord-c.ord||String(a.name).localeCompare(c.name));
+  const st=(b.look||{}).stickers||[],img=cbPic(b);
+  P.push({cls:'cover',html:`${img?`<img class="cimg" src="${esc(img)}" alt="">`:`<div class="ce">${esc(b.emoji||'📖')}</div>`}<h1>${esc(b.title)}</h1><div class="cs">${R.length} recipe${R.length===1?'':'s'}</div>
+    ${st.length?`<div class="cb-st">${st.map(k=>stk(k,40)).join('')}</div>`:''}<div class="cb-by">${esc(b.emoji||'📖')} made by ${esc(cbMine(b)?S.me.name||'you':name(b.owner))}${b.helpers.length&&b.privacy!=='private'?' with '+b.helpers.map(name).map(esc).join(', '):''}</div>`});
+  if(String(b.intro||'').trim())P.push({html:`<h2>${esc(b.emoji||'📖')} Welcome</h2><div class="intro">${esc(b.intro)}</div>`});
+  const tocAt=P.length;P.push({html:''});const start={};let last=null;
+  R.forEach(r=>{if((r.section||'')!==last){if(r.section)P.push({cls:'section',html:`<div class="se">${esc(b.emoji||'📖')}</div><h2>${esc(r.section)}</h2><div class="small">${R.filter(x=>x.section===r.section).length} recipes</div>`});last=r.section||''}
+    start[r.id]=P.length;const ing=lines(r.ingredients),steps=lines(r.steps),pi=rPic(r);
+    P.push({rid:r.id,html:`${pi?`<img class="hero" src="${esc(pi)}" alt="">`:''}${(r.stickers||[]).length?`<div class="cb-rst">${r.stickers.map(k=>stk(k,34)).join('')}</div>`:''}<h2>${esc(r.name)}</h2>
+      <div class="meta">${[r.servings?r.servings+' servings':'',r.prep?'prep '+r.prep+' min':'',r.cook?'cook '+r.cook+' min':'',r.uid&&r.uid!==b.owner?'added by '+name(r.uid):''].filter(Boolean).map(esc).join(' · ')}</div>
+      ${ing.length?`<h3>Ingredients</h3><ul class="ing">${ing.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+      ${steps.length?`<h3>Steps</h3><ol class="steps">${steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:''}
+      ${r.notes?`<h3>Notes</h3><p class="intro">${esc(r.notes)}</p>`:''}
+      ${/^https?:\/\//.test(r.source||'')?`<p class="small">Original recipe: <a href="${esc(r.source)}" target="_blank" rel="noopener">${esc(String(r.source).replace(/^https?:\/\/(www\.)?/,'').split('/')[0])}</a></p>`:''}`})});
+  if(!R.length)P.push({html:`<h2>No recipes yet</h2><p class="small">${b.canEdit?'Tap '+EM('➕')+'Add a recipe to write the first one.':'Check back soon!'}</p>`});
+  P.push({cls:'endp',html:`<div class="end">${esc(b.emoji||'📖')}<br>The End</div>`});
+  let toc='',ls=null;R.forEach(r=>{if((r.section||'')!==ls){if(r.section)toc+=`<div class="ts">${esc(r.section)}</div>`;ls=r.section||''}toc+=`<a data-cbgo="${start[r.id]}"><span>${esc(r.name)}</span><span>${start[r.id]+1}</span></a>`});
+  P[tocAt].html=`<h2>Contents</h2><div class="toc">${toc||'<p class="small">Nothing here yet.</p>'}</div>`;
+  return P}
+function cbVars(b){const T=cbTheme(b);return `--cbink:${T.ink||'var(--ink)'};--cbacc:${T.accent||'var(--acc)'};--cbbg:${T.bg||'var(--soft)'};--cbfont:'${T.font}',Georgia,serif;--cbhead:'${T.head}',Georgia,serif;`}
+function cbReader(b){const P=cbPages(b),T=cbTheme(b),own=cbMine(b),pg=Math.min(CB.page,P.length-1),cur=P[pg];
+  return `<div class="cb-bar row"><button class="btn sm" data-cbshelf>‹ Shelf</button><b class="cb-t">${esc(b.emoji||'📖')} ${esc(b.title)}</b>${cbBadge(b)}<span style="flex:1"></span>
+    ${b.canEdit?`<button class="btn sm pri" data-cbaddr>${EM('➕')}Add a recipe</button>${cur.rid?`<button class="btn sm" data-cbeditr="${esc(cur.rid)}">${EM('✏️')}This recipe</button>`:''}<button class="btn sm" data-cbedit>${EM('🎨')}Book look & sharing</button>`:''}
+    ${!own?'<button class="btn sm" data-cbcopy>'+EM('📋')+'Make my own copy</button>':''}<button class="btn sm" data-cbprint>${EM('🖨️')}Print</button></div>
+   <div class="cb-book" style="${cbVars(b)}">
+    <button class="cb-nav" data-cbpg="-1" aria-label="Previous page" ${pg?'':'disabled'}>‹</button>
+    <div class="cb-pages">${P.map((p,i)=>`<section class="cb-paper ${p.cls||''} p-${esc(T.paper)}${i===pg?' on':''}" style="${(b.look||{}).tint?'background-color:'+esc(b.look.tint):''}">${p.html}<span class="pn">${i+1}</span></section>`).join('')}</div>
+    <button class="cb-nav" data-cbpg="1" aria-label="Next page" ${pg<P.length-1?'':'disabled'}>›</button></div>
+   <p class="note" style="text-align:center">Page ${pg+1} of ${P.length}. Swipe or use the arrows.</p>`}
+
+/* ---------- making / changing a book ---------- */
+function cbNewDraft(){return{title:'',emoji:'📖',intro:'',sections:'',privacy:'private',helpers:[],look:{theme:'classic',stickers:[]},coverId:''}}
+function cbBookForm(){const d=CB.draft,own=!d.id||d.owner===S.me.id,L=d.look,T=CB_THEMES[L.theme]||CB_THEMES.classic,others=people().filter(m=>m.id!==S.me.id);
+  const sw=(k,v,lbl,on)=>`<button type="button" data-cbl="${k}" data-v="${esc(v)}" aria-pressed="${on}">${lbl}</button>`;
+  return `<div class="grid"><div class="stack-v"><div class="card form">
+   <div class="row" style="justify-content:space-between"><h2>${d.id?EM('🎨')+'Book look & sharing':EM('📚')+'New cookbook'}</h2><button class="btn sm" data-cbcancel>Cancel</button></div>
+   <label class="f">Name <input id="cbTitle" maxlength="60" value="${esc(d.title)}" placeholder="Like Sunday Suppers"></label>
+   <div class="f">Book emoji<div class="chips">${CB_EMOJI.map(e=>`<button type="button" data-cbemo="${e}" aria-pressed="${d.emoji===e}">${e}</button>`).join('')}</div></div>
+   <label class="f">Welcome page <span class="note">(optional)</span><textarea id="cbIntro" rows="3" maxlength="2000" placeholder="A little story about this book">${esc(d.intro)}</textarea></label>
+   <label class="f">Sections, in order <span class="note">(optional, comma between them)</span><input id="cbSecs" maxlength="600" value="${esc(d.sections)}" placeholder="Breakfast, Dinner, Desserts"></label>
+   <label class="f">Cover photo <span class="note">(optional)</span><input type="file" accept="image/*" id="cbCover"></label>${d.coverImg||d.coverId?`<div class="row"><img src="${esc(d.coverImg||drive(d.coverId))}" alt="" style="height:70px;border-radius:8px"><button type="button" class="btn sm" data-cbnocover>Remove photo</button></div>`:''}
+   </div>
+   <div class="card form"><h2>${EM('🎨')}Look</h2>
+    <div class="f">Theme<div class="chips">${Object.entries(CB_THEMES).map(([k,t])=>sw('theme',k,EM(t.e)+t.n,L.theme===k)).join('')}</div></div>
+    <div class="f">Paper<div class="chips">${CB_PAPERS.map(([k,n])=>sw('paper',k,n,(L.paper||T.paper)===k)).join('')}</div></div>
+    <label class="f">Title font <select id="cbHead">${CB_FONTS.map(f=>`<option ${(L.head||T.head)===f?'selected':''}>${f}</option>`).join('')}</select></label>
+    <label class="f">Writing font <select id="cbFont">${CB_FONTS.map(f=>`<option ${(L.font||T.font)===f?'selected':''}>${f}</option>`).join('')}</select></label>
+    <div class="row"><label class="f">Accent <input type="color" id="cbAcc" value="${esc(L.accent||T.accent||'#ff4f8b')}"></label><label class="f">Shelf colour <input type="color" id="cbBg" value="${esc(L.bg||T.bg||'#ffd1e3')}"></label><button type="button" class="btn sm" data-cbreset>${EM('↺')}Theme colours</button></div>
+    <div class="f">Cover stickers <span class="note">(up to 6, your hub's stickers too)</span><div class="chips">${allStickers().map(k=>`<button type="button" data-cbstk="${esc(k)}" aria-pressed="${(L.stickers||[]).includes(k)}">${stk(k,22)}</button>`).join('')}</div></div>
+   </div></div>
+   <aside class="stack-v"><div class="card form"><h2>${EM('🔐')}Who can see it</h2>
+    ${own?`${Object.entries(CB_PRIV).map(([k,p])=>`<label class="opt"><input type="radio" name="cbPriv" value="${k}" ${d.privacy===k?'checked':''}><span><b>${EM(p[0])}${p[1]}</b><br><span class="note">${p[2]}</span></span></label>`).join('')}
+     ${d.privacy!=='private'?`<div class="f">${d.privacy==='hub'?'People who can help edit':'People who can see it and help'}<div class="chips">${others.length?others.map(m=>`<button type="button" data-cbhelp="${esc(m.id)}" aria-pressed="${d.helpers.includes(m.id)}">${av(m.id)}${esc(m.name)}</button>`).join(''):'<span class="note">No one else has joined yet.</span>'}</div></div>`:''}
+     ${d.privacy==='hub'&&S.set.approval&&!admin()?'<p class="note">This hub checks posts first, so a grown-up will approve your book before everyone sees it.</p>':''}`
+     :`<p>${cbBadge(d)}</p><p class="note">${esc(name(d.owner))} made this book, so only they can change who sees it.</p>`}
+   </div>
+   <div class="card"><div class="row"><button class="btn pri" data-cbsave>${EM('💾')}Save cookbook</button><span class="note" id="cbMsg"></span></div>
+    ${d.id&&own?'<hr><button class="btn sm" data-cbdel>'+EM('🗑️')+'Delete this cookbook</button><p class="note">Deleting removes every recipe in it.</p>':''}</div>
+   <div class="card cb-prev" style="${cbVars({look:L})}"><div class="cb-paper cover p-${esc(L.paper||T.paper)} on" style="min-height:0;padding:22px">${d.coverImg||d.coverId?`<img class="cimg" src="${esc(d.coverImg||drive(d.coverId))}" alt="">`:`<div class="ce">${esc(d.emoji)}</div>`}<h1 style="font-size:28px">${esc(d.title||'My cookbook')}</h1>${(L.stickers||[]).length?`<div class="cb-st">${L.stickers.map(k=>stk(k,28)).join('')}</div>`:''}</div></div></aside></div>`}
+function cbReadBookForm(){const d=CB.draft;if(!$('#cbTitle'))return;
+  d.title=$('#cbTitle').value;d.intro=$('#cbIntro').value;d.sections=$('#cbSecs').value;
+  d.look.head=$('#cbHead').value;d.look.font=$('#cbFont').value;d.look.accent=$('#cbAcc').value;d.look.bg=$('#cbBg').value;
+  const pr=document.querySelector('input[name=cbPriv]:checked');if(pr)d.privacy=pr.value}
+
+/* ---------- writing / changing a recipe ---------- */
+function cbRecipeForm(){const r=CB.draft,b=cbBook(r.bookId);
+  return `<div class="card form" style="max-width:760px;margin:auto">
+   <div class="row" style="justify-content:space-between"><h2>${r.id?EM('✏️')+'Change recipe':EM('➕')+'New recipe'} <span class="note">in ${esc(b?.title||'')}</span></h2><button class="btn sm" data-cbcancel>Cancel</button></div>
+   <label class="f">Recipe name <input id="crName" maxlength="80" value="${esc(r.name||'')}"></label>
+   <label class="f">Section <input id="crSec" maxlength="60" list="crSecs" value="${esc(r.section||'')}" placeholder="Pick or type one"><datalist id="crSecs">${secList(b||{}).map(s=>`<option>${esc(s)}</option>`).join('')}</datalist></label>
+   <div class="row"><label class="f" style="flex:1">Servings <input id="crServ" maxlength="20" value="${esc(r.servings||'')}"></label><label class="f" style="flex:1">Prep (min) <input id="crPrep" inputmode="numeric" value="${esc(r.prep||'')}"></label><label class="f" style="flex:1">Cook (min) <input id="crCook" inputmode="numeric" value="${esc(r.cook||'')}"></label></div>
+   <label class="f">Ingredients <span class="note">(one per line)</span><textarea id="crIng" rows="6">${esc(r.ingredients||'')}</textarea></label>
+   <label class="f">Steps <span class="note">(one per line)</span><textarea id="crSteps" rows="7">${esc(r.steps||'')}</textarea></label>
+   <label class="f">Notes <textarea id="crNotes" rows="2">${esc(r.notes||'')}</textarea></label>
+   <label class="f">Link to the original recipe <span class="note">(optional)</span><input id="crSrc" type="url" value="${esc(r.source||'')}"></label>
+   <label class="f">Photo <span class="note">(optional)</span><input type="file" accept="image/*" id="crPhoto"></label>${r.img||r.photoId?`<div class="row"><img src="${esc(r.img||drive(r.photoId))}" alt="" style="height:70px;border-radius:8px"><button type="button" class="btn sm" data-crnophoto>Remove photo</button></div>`:''}
+   <div class="f">Stickers <span class="note">(up to 4)</span><div class="chips">${allStickers().map(k=>`<button type="button" data-crstk="${esc(k)}" aria-pressed="${(r.stickers||[]).includes(k)}">${stk(k,22)}</button>`).join('')}</div></div>
+   <div class="row"><button class="btn pri" data-crsave>${EM('💾')}Save recipe</button>${r.id?'<button class="btn sm" data-crdel>'+EM('🗑️')+'Remove recipe</button>':''}<span class="note" id="cbMsg"></span></div></div>`}
+function cbReadRecipeForm(){const r=CB.draft;if(!$('#crName'))return;
+  Object.assign(r,{name:$('#crName').value,section:$('#crSec').value,servings:$('#crServ').value,prep:$('#crPrep').value,cook:$('#crCook').value,ingredients:$('#crIng').value,steps:$('#crSteps').value,notes:$('#crNotes').value,source:$('#crSrc').value})}
+
+/* ---------- saving ---------- */
+async function cbSend(action,data,demoFn){const m=$('#cbMsg');
+  if(S.demo){demoFn();CB.edit=null;CB.draft=null;render();return}
+  if(m)m.textContent='Saving…';
+  try{cbTake(await api(action,data));CB.edit=null;CB.draft=null;render();note('Saved ✓')}catch(e){if(m)m.textContent=e.message;else note(e.message)}}
+function cbPrint(){document.body.classList.add('cb-printing');setTimeout(()=>{print();setTimeout(()=>document.body.classList.remove('cb-printing'),300)},50)}
+
+/* ---------- approvals (admin page) ---------- */
+function cbApprovals(){if(CB.books===null){cbLoad().then(()=>S.tab==='approvals'&&render());return ''}
+  const pend=(CB.books||[]).filter(b=>b.status==='pending');if(!pend.length)return '';
+  return `<section class="a-card"><div class="a-head"><h2>Cookbooks waiting to be published <span class="a-count">${pend.length}</span></h2><span class="a-muted">A member chose to publish these to the hub. Until you publish them, only the maker and the people they picked can see them.</span></div>
+   <div class="a-scroll"><table class="a-tbl"><thead><tr><th>Cookbook</th><th>By</th><th>Recipes</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${pend.map(b=>`<tr><td>${esc(b.emoji)} <b>${esc(b.title)}</b></td><td class="nw">${esc(name(b.owner))}</td><td>${cbRecipes(b).length}</td><td class="a-acts"><button class="a-btn sm" data-cbpeek="${esc(b.id)}">Look</button><button class="a-btn sm pri" data-cbok="${esc(b.id)}">Publish</button></td></tr>`).join('')}</tbody></table></div></section>`}
+
+/* ---------- clicks ---------- */
+document.addEventListener('click',async e=>{const t=e.target.closest('button,a[data-cbgo]');if(!t||t.closest('#gate')||t.closest('#composer'))return;const d=t.dataset;
+  if(!Object.keys(d).some(k=>/^(cb|cr)/.test(k)))return;
+  if(CB.edit==='book')cbReadBookForm();if(CB.edit==='recipe')cbReadRecipeForm();
+  if(d.cbseg){CB.seg=d.cbseg}
+  else if('cbnew' in d){CB.draft=cbNewDraft();CB.edit='book'}
+  else if(d.cbopen){CB.open=d.cbopen;CB.page=0;scrollTo(0,0)}
+  else if('cbshelf' in d){CB.open=null}
+  else if(d.cbpg){CB.page=Math.max(0,CB.page+ +d.cbpg)}
+  else if(d.cbgo){CB.page=+d.cbgo}
+  else if('cbprint' in d){cbPrint();return}
+  else if('cbedit' in d){const b=cbBook(CB.open);CB.draft={...clone(b),look:{theme:'classic',stickers:[],...clone(b.look||{})},helpers:[...b.helpers]};CB.edit='book'}
+  else if('cbaddr' in d){const b=cbBook(CB.open),cur=cbPages(b)[CB.page]||{};CB.draft={bookId:b.id,stickers:[],section:''};const r0=CB.recipes.find(r=>r.id===cur.rid);if(r0)CB.draft.section=r0.section||'';CB.edit='recipe'}
+  else if(d.cbeditr){const r=CB.recipes.find(x=>x.id===d.cbeditr);CB.draft={...clone(r),stickers:[...(r.stickers||[])]};CB.edit='recipe'}
+  else if('cbcancel' in d){CB.edit=null;CB.draft=null}
+  else if(d.cbemo){CB.draft.emoji=d.cbemo}
+  else if(d.cbl){const L=CB.draft.look;L[d.cbl]=d.v;if(d.cbl==='theme'){delete L.paper;delete L.font;delete L.head;delete L.accent;delete L.bg;delete L.ink}}
+  else if('cbreset' in d){const L=CB.draft.look;delete L.accent;delete L.bg;delete L.ink}
+  else if(d.cbstk){const L=CB.draft.look,s=L.stickers||(L.stickers=[]),k=d.cbstk;L.stickers=s.includes(k)?s.filter(x=>x!==k):s.length<6?[...s,k]:s}
+  else if(d.crstk){const r=CB.draft,s=r.stickers||[],k=d.crstk;r.stickers=s.includes(k)?s.filter(x=>x!==k):s.length<4?[...s,k]:s}
+  else if(d.cbhelp){const h=CB.draft.helpers,id=d.cbhelp;CB.draft.helpers=h.includes(id)?h.filter(x=>x!==id):[...h,id]}
+  else if('cbnocover' in d){CB.draft.coverId='';delete CB.draft.coverImg;delete CB.draft.coverData}
+  else if('crnophoto' in d){CB.draft.photoId='';delete CB.draft.img;delete CB.draft.photoData}
+  else if('cbsave' in d){const b=CB.draft;if(!b.title.trim()){$('#cbMsg').textContent='Give your cookbook a name.';return}
+    const look={...b.look};const T=CB_THEMES[look.theme]||CB_THEMES.classic;['paper','font','head','accent','bg'].forEach(k=>{if(look[k]===T[k])delete look[k]});
+    const book={id:b.id,title:b.title,emoji:b.emoji,intro:b.intro,sections:b.sections,privacy:b.privacy,helpers:b.privacy==='private'?[]:b.helpers,look,cover:b.coverData||'',coverId:b.coverId};
+    return cbSend('bookSave',{book},()=>{const nb={...book,owner:b.owner||S.me.id,canEdit:true,status:'live',updated:Date.now(),coverImg:b.coverImg};delete nb.cover;
+      if(b.id)Object.assign(cbBook(b.id),nb);else{nb.id='b'+Date.now();CB.books.unshift(nb)}CB.open=nb.id;CB.page=0})}
+  else if('cbdel' in d){if(!d.sure){t.dataset.sure=1;t.textContent='Tap again to delete it for good';return}const id=CB.draft.id;
+    return cbSend('bookDelete',{id},()=>{CB.books=CB.books.filter(b=>b.id!==id);CB.recipes=CB.recipes.filter(r=>r.bookId!==id);CB.open=null})}
+  else if('cbcopy' in d){const b=cbBook(CB.open);if(S.demo){const nb={...clone(b),id:'b'+Date.now(),owner:S.me.id,title:'My '+b.title,privacy:'private',helpers:[],canEdit:true};CB.books.unshift(nb);cbRecipes(b).forEach(r=>CB.recipes.push({...clone(r),id:'r'+Math.random(),bookId:nb.id,uid:S.me.id}));CB.open=nb.id;CB.page=0;note('📋 Your own private copy is ready.');render();return}
+    note('Making your copy…',true);try{cbTake(await api('bookCopy',{id:b.id}));CB.page=0;render();note('📋 Your own private copy is ready.')}catch(err){note(err.message)}return}
+  else if('crsave' in d){const r=CB.draft;if(!String(r.name||'').trim()){$('#cbMsg').textContent='Give the recipe a name.';return}
+    const recipe={id:r.id,bookId:r.bookId,name:r.name,section:r.section,servings:r.servings,prep:r.prep,cook:r.cook,ingredients:r.ingredients,steps:r.steps,notes:r.notes,source:r.source,stickers:r.stickers||[],photo:r.photoData||'',photoId:r.photoId};
+    return cbSend('recipeSave',{recipe},()=>{const nr={...recipe,uid:r.uid||S.me.id,img:r.img,ord:r.ord||Date.now()};delete nr.photo;if(r.id)Object.assign(CB.recipes.find(x=>x.id===r.id),nr);else{nr.id='r'+Date.now();CB.recipes.push(nr)}})}
+  else if('crdel' in d){if(!d.sure){t.dataset.sure=1;t.textContent='Tap again to remove it';return}const id=CB.draft.id;
+    return cbSend('recipeDelete',{id},()=>{CB.recipes=CB.recipes.filter(r=>r.id!==id);CB.page=0})}
+  else if(d.cbok){note('Publishing…',true);try{cbTake(await api('bookApprove',{id:d.cbok}));render();note('📚 Published.')}catch(err){note(err.message)}return}
+  else if(d.cbpeek){CB.open=d.cbpeek;CB.page=0;if(MODE==='admin'){location.href=(CFG.hubUrl||'index.html')+'#books';return}S.tab='books'}
+  else return;
+  render()});
+document.addEventListener('change',async e=>{const el=e.target;
+  if(el.id==='cbCover'||el.id==='crPhoto'){const f=el.files[0];if(!f)return;const data=await shrink(f,1400);
+    if(el.id==='cbCover'){cbReadBookForm();CB.draft.coverData=data;CB.draft.coverImg=data}else{cbReadRecipeForm();CB.draft.photoData=data;CB.draft.img=data}render();return}
+  if(CB.edit==='book'&&el.closest('.cb-form-live,#view')&&(el.name==='cbPriv'||['cbHead','cbFont','cbAcc','cbBg'].includes(el.id))){cbReadBookForm();render()}});
+/* swipe between pages */
+let cbX=null;
+document.addEventListener('touchstart',e=>{cbX=e.target.closest('.cb-pages')?e.touches[0].clientX:null},{passive:true});
+document.addEventListener('touchend',e=>{if(cbX===null)return;const dx=e.changedTouches[0].clientX-cbX;cbX=null;if(Math.abs(dx)<50)return;const n=$(`.cb-nav[data-cbpg="${dx<0?1:-1}"]`);if(n&&!n.disabled)n.click()});
+document.addEventListener('keydown',e=>{if(S.tab!=='books'||!CB.open||CB.edit||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;const n=e.key==='ArrowRight'?$('.cb-nav[data-cbpg="1"]'):e.key==='ArrowLeft'?$('.cb-nav[data-cbpg="-1"]'):null;if(n&&!n.disabled)n.click()});
+/* a link like …/#books opens the Cookbooks tab (the admin page's ${EM('👀')}Look uses it) */
+var cbWant=false;if(location.hash==='#books'&&MODE!=='admin'){cbWant=true;S.tab='books';history.replaceState(null,'',location.pathname+location.search)}
+if(S.tab==='books')render();
+
 }

@@ -50,3 +50,13 @@ A shared hub where invited people write letters to each other, post photos, reac
 After a new version of `apps-script/Code.gs`: paste the whole file over Code.gs, then Deploy, Manage deployments, edit (pencil), Version: New version, Deploy. The link stays the same, and new sheet columns are added by themselves.
 
 Everyone signed in can see every post, including letters addressed to one person.
+
+
+## 📚 Cookbooks (v2.6)
+The 📚 Cookbooks tab brings the Home Hub cookbook look (themes, papers, fonts, page-by-page reading, printing) into the hub, plus your hub stickers.
+- Anyone signed in can start a cookbook. **New books are 🔒 private** (only the person who made it sees them, not even the hub owner).
+- The maker picks who sees each book: 🔒 Just me, 👯 Me + people I pick (they can add and change recipes too), or 🌍 Published to the hub (everyone can read it; picked people can still help).
+- Anyone who can read a book can tap 📋 Make my own copy to get a private copy to change.
+- If the hub has "approve posts first" on, a member's published book waits in ⏳ Approvals on the admin page.
+- Leaving the hub deletes that person's books and the recipes they added.
+- Data: the Books and Recipes tabs in the Girls Hub sheet (made automatically). Turn the tab off in 📋 Hub rules.
