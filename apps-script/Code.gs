@@ -1,0 +1,239 @@
+/**
+ * Girls Hub — Apps Script backend (v1, 2026-12-09)
+ * Bound to a Google Sheet. The GitHub page talks to this through the web app URL.
+ *
+ * SETUP
+ * 1. Make a new Google Sheet named "Girls Hub". Extensions → Apps Script. Paste this file as Code.gs.
+ * 2. Run setup() once (approve the permissions). It makes the tabs, default settings,
+ *    a "Girls Hub Photos" Drive folder, and an Owner member with PIN 1234. Change that PIN in the Members tab.
+ * 3. Deploy → New deployment → Web app. Execute as: Me. Who has access: Anyone.
+ * 4. Copy the web app URL into API_URL at the top of index.html on GitHub (or paste it on the site's setup screen).
+ * 5. Add people in the Members tab (Name, PIN, Role) or from the site's Settings → People.
+ *    Roles: owner, grownup (can approve and moderate), member.
+ */
+
+const TABS = {
+  Settings: ['Key', 'Value'],
+  Members: ['Id', 'Name', 'PIN', 'Role', 'Color', 'Pattern', 'Stickers', 'Mood', 'Bio', 'PhotoId', 'Token', 'Joined'],
+  Posts: ['Id', 'UserId', 'Kind', 'To', 'Title', 'Text', 'PhotoId', 'Ts', 'Status'],
+  Comments: ['Id', 'PostId', 'UserId', 'Text', 'Ts'],
+  Reactions: ['Id', 'PostId', 'UserId', 'Reaction']
+};
+const DEFAULTS = {
+  title: 'Girls Hub',
+  tagline: 'Letters, pictures and pages for each other',
+  version: 'friends',
+  approval: 'false',
+  features: JSON.stringify({ letters: true, photos: true, pages: true, comments: true, reactions: true, toOne: true }),
+  photoFolderId: ''
+};
+
+/* ---------- one-time setup ---------- */
+function setup() {
+  const ss = SpreadsheetApp.getActive();
+  Object.keys(TABS).forEach(name => {
+    let sh = ss.getSheetByName(name);
+    if (!sh) sh = ss.insertSheet(name);
+    if (sh.getLastRow() === 0) {
+      sh.appendRow(TABS[name]);
+      sh.getRange(1, 1, 1, TABS[name].length).setFontWeight('bold').setBackground('#ff4f8b').setFontColor('#ffffff');
+      sh.setFrozenRows(1);
+    }
+  });
+  const set = getSettings_();
+  Object.keys(DEFAULTS).forEach(k => { if (set[k] === undefined) setSetting_(k, DEFAULTS[k]); });
+  if (!getSettings_().photoFolderId) {
+    const folder = DriveApp.createFolder('Girls Hub Photos');
+    setSetting_('photoFolderId', folder.getId());
+  }
+  if (table_('Members').length === 0) {
+    append_('Members', { Id: id_(), Name: 'Owner', PIN: '1234', Role: 'owner', Color: '#ff4f8b', Pattern: 'hearts', Stickers: 'heart,sparkle', Joined: new Date() });
+  }
+  const roles = SpreadsheetApp.newDataValidation().requireValueInList(['owner', 'grownup', 'member'], true).build();
+  ss.getSheetByName('Members').getRange('D2:D500').setDataValidation(roles);
+  const ver = SpreadsheetApp.newDataValidation().requireValueInList(['friends', 'kids', 'family'], true).build();
+  const sRows = ss.getSheetByName('Settings').getDataRange().getValues();
+  sRows.forEach((r, i) => { if (r[0] === 'version') ss.getSheetByName('Settings').getRange(i + 1, 2).setDataValidation(ver); });
+  SpreadsheetApp.getUi && Logger.log('Girls Hub is set up. Change the Owner PIN in the Members tab, then deploy as a web app.');
+}
+
+/* ---------- web app ---------- */
+function doGet() { return json_({ ok: true, msg: 'Girls Hub API is running.' }); }
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    const b = JSON.parse(e.postData.contents || '{}');
+    if (b.action === 'hello') return json_({ ok: true, title: getSettings_().title || 'Girls Hub' });
+    if (b.action === 'login') return json_(login_(b));
+    const me = memberByToken_(b.token);
+    if (!me) return json_({ ok: false, error: 'Please sign in again.', signin: true });
+    const admin = me.Role === 'owner' || me.Role === 'grownup';
+    const fn = {
+      load: () => load_(me, admin),
+      post: () => newPost_(me, admin, b),
+      react: () => react_(me, b),
+      comment: () => comment_(me, b),
+      remove: () => removePost_(me, admin, b),
+      approve: () => { need_(admin); update_('Posts', b.postId, { Status: 'live' }); return { ok: true }; },
+      profile: () => saveProfile_(me, b),
+      settings: () => { need_(admin); return saveSettings_(b); },
+      addMember: () => { need_(admin); return addMember_(b); },
+      removeMember: () => { need_(admin); remove_('Members', b.id); return { ok: true }; }
+    }[b.action];
+    if (!fn) return json_({ ok: false, error: 'Unknown action' });
+    const out = fn();
+    return json_(out.ok === false ? out : Object.assign(load_(me, admin), { ok: true }));
+  } catch (err) {
+    return json_({ ok: false, error: String(err.message || err) });
+  } finally {
+    try { lock.releaseLock(); } catch (x) {}
+  }
+}
+
+/* ---------- actions ---------- */
+function login_(b) {
+  const name = String(b.name || '').trim().toLowerCase(), pin = String(b.pin || '').trim();
+  const m = table_('Members').find(r => String(r.Name).trim().toLowerCase() === name && String(r.PIN).trim() === pin);
+  if (!m) return { ok: false, error: 'That name and PIN did not match.' };
+  let token = m.Token;
+  if (!token) { token = Utilities.getUuid(); update_('Members', m.Id, { Token: token }); }
+  return { ok: true, token: token };
+}
+
+function load_(me, admin) {
+  const s = getSettings_();
+  let f = {}; try { f = JSON.parse(s.features || '{}'); } catch (x) {}
+  const posts = table_('Posts')
+    .filter(p => p.Status !== 'pending' || p.UserId === me.Id || admin)
+    .map(p => ({ id: p.Id, uid: p.UserId, kind: p.Kind, to: p.To || 'all', title: p.Title, text: p.Text, photoId: p.PhotoId, ts: Number(p.Ts) || 0, status: p.Status || 'live' }))
+    .sort((a, b) => b.ts - a.ts).slice(0, 300);
+  const ids = new Set(posts.map(p => p.id));
+  return {
+    ok: true,
+    settings: { title: s.title, tagline: s.tagline, version: s.version || 'friends', approval: String(s.approval) === 'true', f: f },
+    me: { id: me.Id, name: me.Name, role: me.Role },
+    members: table_('Members').map(m => ({
+      id: m.Id, name: m.Name, role: m.Role, color: m.Color || '#ff4f8b', pattern: m.Pattern || 'plain',
+      stickers: String(m.Stickers || '').split(',').filter(String), mood: m.Mood, bio: m.Bio, photoId: m.PhotoId
+    })),
+    posts: posts,
+    comments: table_('Comments').filter(c => ids.has(c.PostId)).map(c => ({ id: c.Id, postId: c.PostId, uid: c.UserId, text: c.Text, ts: Number(c.Ts) || 0 })),
+    reacts: table_('Reactions').filter(r => ids.has(r.PostId)).map(r => ({ id: r.Id, postId: r.PostId, uid: r.UserId, r: r.Reaction }))
+  };
+}
+
+function newPost_(me, admin, b) {
+  const s = getSettings_();
+  const kind = b.kind === 'photo' ? 'photo' : 'letter';
+  let photoId = '';
+  if (kind === 'photo') {
+    if (!b.photo) return { ok: false, error: 'Pick a photo.' };
+    photoId = savePhoto_(b.photo, me.Name);
+  }
+  append_('Posts', {
+    Id: id_(), UserId: me.Id, Kind: kind, To: b.to || 'all',
+    Title: clip_(b.title, 80), Text: clip_(b.text, 4000), PhotoId: photoId, Ts: Date.now(),
+    Status: String(s.approval) === 'true' && !admin ? 'pending' : 'live'
+  });
+  return { ok: true };
+}
+
+function react_(me, b) {
+  const rid = b.postId + '__' + me.Id;
+  const cur = table_('Reactions').find(r => r.Id === rid);
+  if (cur && cur.Reaction === b.r) remove_('Reactions', rid);
+  else if (cur) update_('Reactions', rid, { Reaction: b.r });
+  else append_('Reactions', { Id: rid, PostId: b.postId, UserId: me.Id, Reaction: b.r });
+  return { ok: true };
+}
+
+function comment_(me, b) {
+  const t = clip_(b.text, 300);
+  if (!t) return { ok: false, error: 'Write something first.' };
+  append_('Comments', { Id: id_(), PostId: b.postId, UserId: me.Id, Text: t, Ts: Date.now() });
+  return { ok: true };
+}
+
+function removePost_(me, admin, b) {
+  const p = table_('Posts').find(r => r.Id === b.postId);
+  if (!p) return { ok: true };
+  need_(admin || p.UserId === me.Id);
+  if (p.PhotoId) { try { DriveApp.getFileById(p.PhotoId).setTrashed(true); } catch (x) {} }
+  remove_('Posts', p.Id);
+  table_('Comments').filter(c => c.PostId === p.Id).forEach(c => remove_('Comments', c.Id));
+  table_('Reactions').filter(r => r.PostId === p.Id).forEach(r => remove_('Reactions', r.Id));
+  return { ok: true };
+}
+
+function saveProfile_(me, b) {
+  const patch = {
+    Color: String(b.color || '#ff4f8b').slice(0, 9), Pattern: String(b.pattern || 'plain').slice(0, 12),
+    Stickers: (b.stickers || []).slice(0, 6).join(','), Mood: clip_(b.mood, 30), Bio: clip_(b.bio, 240)
+  };
+  if (b.photo) {
+    if (me.PhotoId) { try { DriveApp.getFileById(me.PhotoId).setTrashed(true); } catch (x) {} }
+    patch.PhotoId = savePhoto_(b.photo, me.Name + ' profile');
+  }
+  update_('Members', me.Id, patch);
+  return { ok: true };
+}
+
+function saveSettings_(b) {
+  setSetting_('title', clip_(b.title, 40) || 'Girls Hub');
+  setSetting_('tagline', clip_(b.tagline, 80));
+  setSetting_('version', ['friends', 'kids', 'family'].indexOf(b.version) >= 0 ? b.version : 'friends');
+  setSetting_('approval', b.approval ? 'true' : 'false');
+  setSetting_('features', JSON.stringify(b.f || {}));
+  return { ok: true };
+}
+
+function addMember_(b) {
+  const name = clip_(b.name, 30), pin = String(b.pin || '').trim();
+  if (!name || pin.length < 4) return { ok: false, error: 'Add a name and a PIN of at least 4 numbers.' };
+  if (table_('Members').some(m => String(m.Name).trim().toLowerCase() === name.toLowerCase())) return { ok: false, error: 'Someone already has that name.' };
+  append_('Members', { Id: id_(), Name: name, PIN: pin, Role: ['owner', 'grownup', 'member'].indexOf(b.role) >= 0 ? b.role : 'member', Color: '#ff4f8b', Pattern: 'plain', Joined: new Date() });
+  return { ok: true };
+}
+
+/* ---------- photos ---------- */
+function savePhoto_(dataUrl, who) {
+  const s = getSettings_();
+  const folder = s.photoFolderId ? DriveApp.getFolderById(s.photoFolderId) : DriveApp.createFolder('Girls Hub Photos');
+  const b64 = String(dataUrl).split(',').pop();
+  const blob = Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', (who || 'photo') + ' ' + new Date().toISOString().slice(0, 10) + '.jpg');
+  const file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return file.getId();
+}
+
+/* ---------- sheet helpers ---------- */
+function sheet_(name) { return SpreadsheetApp.getActive().getSheetByName(name); }
+function table_(name) {
+  const v = sheet_(name).getDataRange().getValues();
+  const h = v.shift() || [];
+  return v.filter(r => r[0] !== '').map(r => { const o = {}; h.forEach((k, i) => o[k] = r[i]); return o; });
+}
+function append_(name, obj) { sheet_(name).appendRow(TABS[name].map(k => obj[k] === undefined ? '' : obj[k])); }
+function rowOf_(name, id) {
+  const ids = sheet_(name).getRange(1, 1, sheet_(name).getLastRow(), 1).getValues();
+  for (let i = 1; i < ids.length; i++) if (String(ids[i][0]) === String(id)) return i + 1;
+  return 0;
+}
+function update_(name, id, patch) {
+  const r = rowOf_(name, id); if (!r) return;
+  const sh = sheet_(name);
+  Object.keys(patch).forEach(k => { const c = TABS[name].indexOf(k); if (c >= 0) sh.getRange(r, c + 1).setValue(patch[k]); });
+}
+function remove_(name, id) { const r = rowOf_(name, id); if (r) sheet_(name).deleteRow(r); }
+function getSettings_() { const o = {}; table_('Settings').forEach(r => o[r.Key] = r.Value); return o; }
+function setSetting_(k, v) {
+  const sh = sheet_('Settings'), r = rowOf_('Settings', k);
+  if (r) sh.getRange(r, 2).setValue(v); else sh.appendRow([k, v]);
+}
+function memberByToken_(t) { return t ? table_('Members').find(m => m.Token && m.Token === t) : null; }
+function need_(ok) { if (!ok) throw new Error('Only a grown-up or the owner can do that.'); }
+function clip_(v, n) { return String(v || '').trim().slice(0, n); }
+function id_() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
