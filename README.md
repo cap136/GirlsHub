@@ -16,8 +16,8 @@ A shared hub where invited people write letters to each other, post photos, reac
 
 ## Copies
 
-- **cap136/GirlsHub** (this one) is the main copy. New changes go here first.
-- **cap136/GirlsHub-share** is a frozen copy for members, with the same people and posts. It only gets updated when Caitlin asks.
+- **The main folder** (https://cap136.github.io/GirlsHub/) is the main copy. New changes go here first.
+- **`share/`** (https://cap136.github.io/GirlsHub/share/) is a frozen copy for members, with the same people and posts. It only gets updated when Caitlin asks.
 
 ## Setup
 
