@@ -5,23 +5,38 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Girls Hub</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&family=Patrick+Hand&family=Baloo+2:wght@500;700&family=Inter:wght@400;600;700&family=Lora:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&family=Patrick+Hand&family=Baloo+2:wght@500;700;800&family=Inter:wght@400;600;800&family=Lora:wght@500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: warm, playful, sleepover-notebook friendly; never babyish.
-   IDEA: a shared friendship scrapbook laid out like a dash, so each card is a page you pass around.
-   PICTURE: the live feed of letters and photos, with each person's page wearing their chosen colour, banner and stickers.
-   COLOUR and TYPE: bubblegum ground, deep plum ink, hot pink accent, mint support. Fredoka for titles, Nunito for text.
-   LAYOUT: tab bar under a hub banner; Home is dash cards (compose, feed, members); stack to one column under 600px. */
-:root{color-scheme:light dark;--bg:light-dark(#ffe6ee,#24101c);--card:light-dark(#fff,#341a2a);--ink:light-dark(#3a1029,#ffe9f1);--soft:light-dark(#8a5470,#d9a9c0);--line:light-dark(#f6c6d6,#4d2a3e);--acc:#ff4f8b;--mint:#5fcfb6;--sun:#ffc94d}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* Girls Hub v2: same look and feel as Visuals Studio.
+   Chunky ink outlines with a sticker shadow, bold rounded type, yellow for whatever is picked,
+   emoji on buttons, soft two-colour background. Colours come from the hub's theme (Settings → ✏️ Customize). */
+:root{--acc:#ff4f8b;--bg1:#ffe6ee;--bg2:#fff6e3;--card:#fff;--ink:#3a1029;--mute:#8a5470;--line:#f2c9d8;--soft:#fff0f5;--yel:#ffcf3f;--mint:#5fcfb6;--hink:#fff;--fh:'Fredoka';--fb:'Nunito'}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--fb,Nunito),system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-h1,h2,h3{font-family:var(--fh,Fredoka),system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+html{min-height:100%}
+body{margin:0;min-height:100vh;color:var(--ink);background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed;font:700 16px/1.45 var(--fb),system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--fh),system-ui,sans-serif;font-weight:600;line-height:1.12;margin:0;text-wrap:balance}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+:focus-visible{outline:4px solid #ff6b4a;outline-offset:2px}
 .hide{display:none!important}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(3vw,12px)}
+.box,.card{background:var(--card);border:3px solid var(--ink);border-radius:22px;padding:18px;box-shadow:0 3px 0 var(--ink)}
+.card h2,.box h2{font-size:22px;margin-bottom:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:2px solid var(--ink);background:var(--card);color:var(--ink);border-radius:14px;padding:8px 16px;min-height:44px;font-weight:900;text-decoration:none}
+.btn.pri{background:var(--acc);border-color:var(--ink);color:#fff}
+.btn.yel{background:var(--yel);color:#1d1626}
+.btn.mint{background:var(--mint);color:#08372d}
+.btn.gh{border-color:var(--line)}
+.btn.sm{min-height:36px;padding:4px 12px;font-size:14px;border-radius:12px}
+.btn:disabled{opacity:.6}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.stack-v{display:grid;gap:16px}
+.muted,.note{color:var(--mute);font-size:14px;font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--line);border-radius:99px;padding:1px 10px;font-size:13px;font-weight:900;background:var(--card)}
+.ico{width:22px;height:22px;flex:none;vertical-align:middle}
+.sticker-img{object-fit:contain;vertical-align:middle}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media print{body{background:#fff}body *{visibility:hidden}.printing,.printing *{visibility:visible}.printing{position:absolute;left:0;top:0;width:100%;box-shadow:none}.printing .reacts,.printing .cmts,.printing .acts{display:none}}
 </style>
 </head>
 <body>
@@ -41,230 +56,257 @@ button{cursor:pointer}
   <symbol id="crown" viewBox="0 0 24 24"><path d="M3 18l-1-11 6 4 4-7 4 7 6-4-1 11z" fill="#ffc94d" stroke="#e8a21c"/><rect x="3" y="18" width="18" height="3" rx="1" fill="#e8a21c"/><circle cx="12" cy="13" r="1.6" fill="#ff4f8b"/></symbol>
   <symbol id="gift" viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="12" rx="2" fill="#5fcfb6"/><rect x="2" y="7" width="20" height="4" rx="1.5" fill="#3fae96"/><rect x="10.5" y="7" width="3" height="14" fill="#ff4f8b"/><path d="M12 7C9 2 5 4 8 7m4 0c3-5 7-3 4 0" fill="none" stroke="#ff4f8b" stroke-width="1.8"/></symbol>
 </svg>
-
 <style>
-.top{background-color:var(--acc);color:var(--hink,#fff);padding:22px max(5vw,16px) 0;position:relative;overflow:hidden}
-.top-in{max-width:1240px;margin:auto;position:relative;display:flex;gap:16px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
-.top h1{font-size:clamp(32px,5vw,48px)}
-.top p{margin:4px 0 14px;opacity:.92}
-.me{display:flex;align-items:center;gap:10px;background:#ffffff26;border-radius:999px;padding:6px 14px 6px 6px;margin-bottom:14px}
-.tabs{max-width:1240px;margin:auto;display:flex;gap:4px;overflow-x:auto;position:relative;scrollbar-width:none}
-.tabs button{flex:none;border:0;background:transparent;color:inherit;padding:12px 18px;border-radius:14px 14px 0 0;font-weight:700;min-height:44px}
-.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink)}
-.notice{max-width:1240px;margin:16px auto 0;padding:10px 16px;border-radius:14px;background:var(--card);border:2px dashed var(--line);font-size:14px;color:var(--soft)}
+/* cover: the hub's name on its header pattern or picture, like the front of a scrapbook */
+.top{padding:14px 0 0}
+.cover{position:relative;border:3px solid var(--ink);border-radius:26px;box-shadow:0 4px 0 var(--ink);background-color:var(--acc);color:var(--hink);padding:22px 24px;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;overflow:hidden}
+.cover h1{font-size:clamp(30px,5vw,50px);display:flex;align-items:center;gap:12px;outline:none}
+.cover p{margin:4px 0 0;font-size:17px;outline:none}
+.cover .logo{font-size:.95em;line-height:1}.cover .logo:empty{display:none}
+.cover .logo .av{width:56px;height:56px}
+.cover-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.me{display:flex;align-items:center;gap:8px;background:#ffffff2e;border:2px solid #ffffff66;border-radius:99px;padding:4px 14px 4px 4px;font-weight:900;color:inherit}
+.tabs{display:flex;gap:4px;background:color-mix(in srgb,var(--card) 70%,transparent);border:2px solid var(--line);border-radius:16px;padding:4px;margin:12px 0 0;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:none;border:0;background:transparent;border-radius:12px;padding:8px 14px;font-weight:900;min-height:44px;display:flex;gap:6px;align-items:center}
+.tabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 0 2px var(--ink)}
+.notice{margin:12px 0 0;padding:10px 14px;border-radius:14px;background:#fff4c2;color:#4a3a00;border:2px solid var(--ink);font-size:14px}
+body.edon .cover h1 [contenteditable],body.edon .cover p[contenteditable]{border-bottom:2px dashed #ffffffaa;cursor:text}
 </style>
-<header class="top">
-  <div class="top-in">
-    <div><h1 id="hubTitle" style="display:flex;align-items:center;gap:12px"><span id="hubLogo"></span><span id="hubTitleText">Girls Hub</span></h1><p id="hubTag">Letters, pictures and pages for each other</p></div>
-    <div class="me"><span class="av" id="meAv"></span><b id="meName">You</b></div>
+<header class="top"><div class="wrap">
+  <div class="cover" id="cover">
+    <div><h1><span class="logo" id="hubLogo"></span><span id="hubTitleText">Girls Hub</span></h1><p id="hubTag">Letters, pictures and pages for each other</p></div>
+    <div class="cover-r"><button class="btn yel sm hide" id="editBtn">✏️ Customize</button><button class="me" data-tab="mine" aria-label="My page"><span class="av" id="meAv"></span><span id="meName">You</span></button></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
-</header>
-<div style="padding:0 max(5vw,16px)"><div class="notice" id="notice">Loading your hub…</div></div>
+  <div class="notice hide" id="notice"></div>
+</div></header>
 
 <style>
-main{max-width:1240px;margin:auto;padding:20px max(5vw,16px) 64px}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
-.card{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 2px 0 var(--line),0 10px 28px -18px #a0305c55}
-.card h2{font-size:22px;margin-bottom:10px}
-.stack-v{display:grid;gap:16px}
-.btn{border:0;border-radius:999px;padding:10px 18px;min-height:44px;font-weight:700;background:var(--acc);color:#fff}
-.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--line)}
-.btn.mint{background:var(--mint);color:#08372d}
-.btn.sm{padding:6px 12px;min-height:36px;font-size:14px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.av{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:Fredoka;color:#fff;background:var(--c,#ff4f8b);background-size:cover;background-position:center;border:3px solid #fff}
-.muted{color:var(--soft);font-size:14px}
-.chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;background:var(--bg)}
-.ico{width:22px;height:22px;flex:none}
-.empty{text-align:center;padding:30px 12px;color:var(--soft)}
-.empty svg{width:46px;height:46px}
+main{padding:18px 0 90px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+.av{width:40px;height:40px;border-radius:50%;flex:none;display:inline-grid;place-items:center;font:600 18px var(--fh),sans-serif;color:#fff;background:var(--c,var(--acc));background-size:cover;background-position:center;border:2px solid var(--ink)}
+.empty{text-align:center;padding:30px 12px;color:var(--mute)}
+.empty svg{width:48px;height:48px}
+.seg{display:flex;gap:4px;flex-wrap:wrap;background:var(--soft);border:2px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px}
+.seg button{flex:1 1 auto;border:0;background:transparent;border-radius:10px;padding:7px 12px;min-height:40px;font-weight:900}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 0 2px var(--ink)}
+.hl{background:#fff4c2;color:#3a2a00}
+.big-num{font:600 clamp(44px,6vw,60px)/1 var(--fh),sans-serif;color:var(--acc)}
+.faves{display:grid;gap:4px;margin:6px 0 0;padding:0;list-style:none}
+.faves b{margin-right:6px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
-</style>
-<main id="view"></main>
-
-<style>
-.post{display:grid;gap:10px}
+/* posts */
+.post{display:grid;gap:10px;position:relative}
 .post-h{display:flex;gap:10px;align-items:center}
-.post-h .who{font-weight:700}
-.post h3{font-size:20px}
-.post .txt{white-space:pre-wrap;overflow-wrap:anywhere}
-.letter{border-radius:14px;padding:8px 14px 10px;border-left:4px solid var(--c,var(--acc))}
-.photo{width:100%;border-radius:16px;display:block;max-height:520px;object-fit:cover;background:var(--bg)}
-.reacts{display:flex;gap:6px;flex-wrap:wrap}
-.reacts button{display:flex;align-items:center;gap:4px;border:2px solid var(--line);background:transparent;border-radius:999px;padding:4px 10px;min-height:36px;font-weight:700}
-.reacts button[aria-pressed=true]{border-color:var(--acc);background:#ff4f8b1f}
-.cmts{display:grid;gap:6px;border-top:2px dotted var(--line);padding-top:10px}
-.cmt{font-size:15px}.cmt b{margin-right:6px}
-.cform{display:flex;gap:8px}
-.cform input{flex:1;border:2px solid var(--line);border-radius:999px;padding:8px 14px;background:transparent;font-size:16px}
-.pend{background:var(--sun);color:#4a2c00}
-.post{position:relative}
-.post-stk{position:absolute;top:-12px;right:16px;display:flex;gap:2px}
-.post-stk svg{width:36px;height:36px;filter:drop-shadow(0 2px 0 #0002)}
+.post h3{font-size:21px}
+.post .txt{white-space:pre-wrap;overflow-wrap:anywhere;font-weight:600}
+.letter{border-radius:14px;padding:8px 14px 10px;border:2px solid var(--line);border-left:6px solid var(--c,var(--acc))}
 .paper-lined{background:repeating-linear-gradient(var(--card) 0 27px,var(--line) 27px 28px)}
 .paper-dots{background:radial-gradient(var(--line) 1.4px,transparent 1.8px) 0 0/16px 16px,var(--card)}
 .paper-grid{background:linear-gradient(var(--line) 1px,transparent 1px) 0 0/100% 20px,linear-gradient(90deg,var(--line) 1px,transparent 1px) 0 0/20px 100%,var(--card)}
-.paper-plain{background:var(--card);border:2px solid var(--line)}
-.paper-tinted{background:color-mix(in srgb,var(--c) 14%,var(--card))}
-.hl{background:color-mix(in srgb,var(--acc) 14%,var(--card));border:2px solid color-mix(in srgb,var(--acc) 35%,transparent)}
-.big-num{font:600 clamp(40px,6vw,56px)/1 var(--fh,Fredoka),sans-serif;color:var(--acc)}
-.faves{display:grid;gap:4px;margin:4px 0 0;padding:0;list-style:none}
-.faves b{margin-right:6px}
-.photos{columns:3 240px;column-gap:16px}
-.photos .card{break-inside:avoid;margin-bottom:16px}
-.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
-.seg button{border:2px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:40px;font-weight:700}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-</style>
-
-<style>
-.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
-.page{border-radius:22px;overflow:hidden;background:var(--card);text-align:left;border:0;padding:0;box-shadow:0 2px 0 var(--line)}
-.banner{height:96px;position:relative;background-color:var(--c)}
-.page .av{width:64px;height:64px;font-size:26px;position:absolute;left:16px;bottom:-28px}
-.page-b{padding:36px 16px 16px;display:grid;gap:6px}
+.paper-plain{background:var(--card)}
+.paper-tinted{background:color-mix(in srgb,var(--c) 16%,var(--card))}
+.post-stk{position:absolute;top:-16px;right:16px;display:flex;gap:2px}
+.post-stk svg,.post-stk img{width:40px;height:40px;filter:drop-shadow(0 2px 0 #0003)}
+.photo{width:100%;border-radius:16px;display:block;max-height:540px;object-fit:cover;border:2px solid var(--ink)}
+.reacts{display:flex;gap:6px;flex-wrap:wrap}
+.reacts button{display:flex;align-items:center;gap:4px;border:2px solid var(--line);background:var(--card);border-radius:99px;padding:3px 10px;min-height:38px;font-weight:900}
+.reacts button[aria-pressed=true]{border-color:var(--ink);background:var(--yel);color:#1d1626}
+.reacts img,.reacts svg{width:22px;height:22px}
+.cmts{display:grid;gap:6px;border-top:2px dashed var(--line);padding-top:10px}
+.cmt{font-size:15px;font-weight:600}.cmt b{margin-right:6px;font-weight:900}
+.cform{display:flex;gap:8px}
+.cform input{flex:1;border:2px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);font-size:16px;min-height:42px}
+.pend{background:var(--yel);color:#1d1626;border-color:var(--ink)}
+.photos{columns:3 250px;column-gap:16px}
+.photos .card{break-inside:avoid;margin-bottom:18px}
+/* member pages */
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.page{border-radius:22px;overflow:hidden;background:var(--card);text-align:left;border:3px solid var(--ink);padding:0;box-shadow:0 3px 0 var(--ink);color:inherit;font-weight:700}
+.banner{height:100px;position:relative;background-color:var(--c);border-bottom:3px solid var(--ink)}
+.page .av{width:66px;height:66px;font-size:26px;position:absolute;left:16px;bottom:-30px;border-width:3px}
+.page-b{padding:38px 16px 16px;display:grid;gap:6px}
 .stick{display:flex;gap:4px;position:absolute;right:10px;top:10px}
-.stick svg{width:30px;height:30px;filter:drop-shadow(0 2px 0 #0002)}
-.big .banner{height:170px}.big .av{width:96px;height:96px;bottom:-40px;font-size:38px}.big .page-b{padding-top:50px}.big .stick svg{width:42px;height:42px}
+.stick svg,.stick img{width:32px;height:32px;filter:drop-shadow(0 2px 0 #0003)}
+.big .banner{height:180px}.big .av{width:100px;height:100px;bottom:-42px;font-size:40px}.big .page-b{padding-top:54px}.big .stick svg,.big .stick img{width:46px;height:46px}
+/* pickers */
 .swatches,.pick{display:flex;gap:8px;flex-wrap:wrap}
-.swatches button{width:40px;height:40px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px var(--line)}
-.swatches button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
-.pick button{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:6px;min-width:48px;min-height:48px;display:grid;place-items:center}
-.pick button[aria-pressed=true]{border-color:var(--acc);background:#ff4f8b1f}
-.pick svg{width:30px;height:30px}
-.pat{width:64px;height:40px;border-radius:10px}
-label.f{display:grid;gap:4px;font-weight:700;font-size:14px}
-.f input,.f textarea,.f select{border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card);font-weight:400;font-size:16px}
+.swatches button{width:42px;height:42px;border-radius:50%;border:2px solid var(--ink)}
+.swatches button[aria-pressed=true]{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ink)}
+.pick button{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:6px;min-width:50px;min-height:50px;display:grid;place-items:center;font-weight:900}
+.pick button[aria-pressed=true]{border-color:var(--ink);background:var(--yel);color:#1d1626}
+.pick svg,.pick img{width:32px;height:32px}
+.pat{width:66px;height:40px;border-radius:10px;border:2px solid var(--ink)}
+.fonts button{min-width:100px;padding:8px 12px;font-size:22px}
+.fonts small{display:block;font:900 12px Nunito,sans-serif;opacity:.75}
+label.f{display:grid;gap:4px;font-weight:900;font-size:14px}
+.f input,.f textarea,.f select,.inp{border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);font-weight:600;font-size:16px;min-height:44px}
 .f textarea{min-height:110px;resize:vertical}
-.opt{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--line);border-radius:16px;padding:12px;cursor:pointer}
-.opt:has(input:checked){border-color:var(--acc);background:#ff4f8b12}
+.opt{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--line);border-radius:16px;padding:12px;cursor:pointer;background:var(--card)}
+.opt:has(input:checked){border-color:var(--ink);background:#fff4c2;color:#1d1626}
 .opt input{width:20px;height:20px;margin-top:3px;accent-color:var(--acc)}
 .form{display:grid;gap:14px}
-dialog{border:0;border-radius:24px;padding:0;width:min(560px,94vw);background:var(--card);color:var(--ink)}
-dialog::backdrop{background:#3a102988}
+dialog{border:3px solid var(--ink);border-radius:24px;padding:0;width:min(580px,94vw);background:var(--card);color:var(--ink);box-shadow:0 5px 0 var(--ink)}
+dialog::backdrop{background:#1d162688}
 .dlg{padding:20px;display:grid;gap:14px}
-.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
-.themes button{border:3px solid transparent;border-radius:16px;padding:0;overflow:hidden;background:var(--card);text-align:left;box-shadow:0 0 0 2px var(--line)}
-.themes button[aria-pressed=true]{border-color:var(--ink)}
-.themes .sw{height:46px;display:flex}.themes .sw i{flex:1}
-.themes b{display:block;padding:6px 10px;font-size:14px}
-.fonts button{min-width:96px;padding:8px 12px;font-size:20px}
-.fonts small{display:block;font:600 12px Nunito,sans-serif;color:var(--soft)}
-.olist{display:grid;gap:8px}
-.orow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:2px solid var(--line);border-radius:14px;padding:8px 10px}
-.orow input[type=text]{flex:1;min-width:120px;border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--card);font-size:16px}
-.orow select{border:2px solid var(--line);border-radius:10px;padding:8px;background:var(--card)}
-.mv{border:2px solid var(--line);background:var(--card);border-radius:10px;width:40px;height:40px;font-weight:700}
-.colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.colors label{display:flex;gap:8px;align-items:center;font-weight:700;font-size:14px}
-.colors input{width:44px;height:44px;border:0;padding:0;background:none}
-@media(max-width:600px){.savebar{padding:10px}.savebar>.muted{display:none}.savebar .btn{padding:8px 14px}}
+.gate{position:fixed;inset:0;background:linear-gradient(160deg,var(--bg1),var(--bg2));display:grid;place-items:center;padding:20px;z-index:30;overflow:auto}
+.gate .card{width:min(460px,100%);display:grid;gap:14px}
+.gate h2{font-size:32px}
 </style>
+<main class="wrap" id="view"></main>
 
 <style>
-.gate{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;padding:20px;z-index:5}
-.gate .card{width:min(440px,100%);display:grid;gap:14px}
-.gate h2{font-size:30px}
+/* ✏️ Customize: tap-to-edit on the page itself, with the studio panel on the right */
+body.edon main{padding-right:min(420px,40vw)}
+.panel{position:fixed;top:0;right:0;bottom:0;width:min(410px,40vw);background:var(--card);border-left:3px solid var(--ink);z-index:20;display:flex;flex-direction:column;box-shadow:-4px 0 0 #0000000d}
+.panel-h{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:2px dashed var(--line)}
+.panel-h h2{font-size:22px;flex:1}
+.ptabs{display:flex;gap:4px;background:var(--soft);border-radius:14px;padding:4px;margin:10px 14px 0;border:2px solid var(--line)}
+.ptabs button{flex:1;border:0;background:transparent;border-radius:10px;padding:7px 2px;font-weight:900;min-height:44px;font-size:14px}
+.ptabs button[aria-selected=true]{background:var(--card);box-shadow:0 1px 0 2px var(--ink)}
+.pbody{flex:1;overflow:auto;padding:14px;display:grid;gap:16px;align-content:start}
+.pbody h3{font-size:18px;margin-bottom:6px}
+.pgrp{border-top:2px dashed var(--line);padding-top:12px}.pgrp:first-child{border-top:0;padding-top:0}
+.pfoot{display:flex;gap:8px;padding:12px 14px;border-top:3px solid var(--ink);background:#fff4c2;align-items:center;flex-wrap:wrap;color:#1d1626}
+.pfoot .note{flex:1 1 100%;color:#5d4a00;margin:0}
+.themes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.themes button{border:2px solid var(--line);border-radius:14px;padding:0;overflow:hidden;background:var(--card);text-align:left;font-weight:900}
+.themes button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 2px 0 var(--ink)}
+.themes .sw{height:38px;display:flex}.themes .sw i{flex:1}
+.themes b{display:block;padding:5px 9px;font-size:13px}
+.colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.colors label{display:flex;gap:8px;align-items:center;font-weight:900;font-size:13px}
+.colors input{width:44px;height:44px;border:2px solid var(--ink);border-radius:10px;padding:2px;background:var(--card)}
+.olist{display:grid;gap:6px}
+.orow{display:flex;gap:6px;align-items:center;border:2px solid var(--line);border-radius:14px;padding:6px 8px;background:var(--card)}
+.orow .grow{flex:1;min-width:0}
+.orow input[type=text]{width:100%;border:2px solid var(--line);border-radius:10px;padding:7px 8px;background:var(--card);font-size:16px;font-weight:700}
+.orow input.emo{width:52px;text-align:center;flex:none}
+.mv{border:2px solid var(--line);background:var(--card);border-radius:10px;min-width:38px;height:38px;font-weight:900;flex:none}
+.packs{display:grid;gap:10px}
+.pack{border:2px solid var(--line);border-radius:16px;padding:12px;display:grid;gap:6px;background:var(--card)}
+.pack .e{font-size:30px;line-height:1}
+.pack[data-on=true]{border-color:var(--ink);background:#fff4c2;color:#1d1626}
+/* card toolbars in Customize */
+.hc{position:relative}
+body.edon .hc{outline:3px dashed color-mix(in srgb,var(--acc) 55%,transparent);outline-offset:4px;border-radius:24px}
+.hc-bar{position:absolute;top:-16px;left:14px;z-index:3;display:flex;gap:4px;background:var(--yel);border:2px solid var(--ink);border-radius:12px;padding:2px 4px;box-shadow:0 2px 0 var(--ink);color:#1d1626}
+.hc-bar b{font-size:13px;padding:6px 6px 0}
+.hc-bar button{border:0;background:transparent;font-weight:900;min-width:34px;min-height:34px;border-radius:8px}
+.hc-bar button:hover{background:#ffffff99}
+.hc.off>.card,.hc.off>.ghost{opacity:.45}
+.ghost{border:3px dashed var(--line);border-radius:22px;padding:22px;text-align:center;color:var(--mute)}
+[contenteditable=plaintext-only]:focus,[contenteditable=true]:focus{outline:3px solid var(--yel);border-radius:6px}
+@media(max-width:760px){body.edon main{padding-right:0;padding-bottom:62vh}.panel{top:auto;width:100%;height:58vh;border-left:0;border-top:3px solid var(--ink);border-radius:22px 22px 0 0}}
 </style>
+<aside class="panel hide" id="panel" aria-label="Customize the hub"></aside>
+
 <div class="gate hide" id="gate"><form class="card" id="gateForm"></form></div>
 <dialog id="dlg"><form class="dlg" id="composer" method="dialog"></form></dialog>
-
 <script>
-/* ===== Girls Hub (GitHub version) v1 2026-12-09 =====
+/* ===== Girls Hub (GitHub version) v2.0 2026-12-09 =====
    Paste your Apps Script web app URL here, or leave it blank and paste it on the setup screen. */
 const API_URL = 'https://script.google.com/macros/s/AKfycbw8jDW8DfpoyqK8T42bNUbTbH04fJ48Reu0jl3LZOZLucBPiRx4SAtNu2JMm9SoFtJG/exec';
 {
 const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store={get:k=>{try{return localStorage.getItem(k)||''}catch{return''}},set:(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+/* ---------- building blocks ---------- */
 const STICKERS=['heart','star','flower','sparkle','cloud','rainbow','moon','butterfly','camera','book','sun','music','crown','gift'];
-const PAPERS=[['lined','Lined'],['dots','Dotted'],['grid','Grid'],['plain','Plain'],['tinted','My colour']];
-/* ---------- looks: themes, fonts, layout ---------- */
-const THEMES={
-  bubblegum:{name:'Bubblegum',acc:'#ff4f8b',bg:'#ffe6ee',card:'#ffffff',ink:'#3a1029',soft:'#8a5470',line:'#f6c6d6',mint:'#5fcfb6',d:{bg:'#24101c',card:'#341a2a',ink:'#ffe9f1',soft:'#d9a9c0',line:'#4d2a3e'}},
-  lavender:{name:'Lavender',acc:'#8b6cf0',bg:'#efeaff',card:'#ffffff',ink:'#2c1f57',soft:'#6d5fa0',line:'#d9cffb',mint:'#ff8fb8'},
-  garden:{name:'Garden',acc:'#3fa66b',bg:'#e8f6ec',card:'#ffffff',ink:'#173b26',soft:'#56806a',line:'#c4e5cf',mint:'#ff8fa3'},
-  ocean:{name:'Ocean',acc:'#2f8fd6',bg:'#e3f2fb',card:'#ffffff',ink:'#0e2f47',soft:'#557a93',line:'#c3e0f2',mint:'#ffb44d'},
-  sunshine:{name:'Sunshine',acc:'#e8900a',bg:'#fff4d1',card:'#ffffff',ink:'#4a3000',soft:'#8a6a2a',line:'#f3dc9c',mint:'#4fc3c9'},
-  sleepover:{name:'Sleepover (dark)',acc:'#b06cff',bg:'#1b1430',card:'#2a2046',ink:'#f3ecff',soft:'#b9a8dd',line:'#40335f',mint:'#ffd166',dark:true}
-};
-const DARK={bg:'#18151d',card:'#25212c',ink:'#f4f0f7',soft:'#b8afc4',line:'#3a3444'};
-const FONTS={playful:{n:'Playful',h:'Fredoka',b:'Nunito'},handwritten:{n:'Handwritten',h:'Patrick Hand',b:'Patrick Hand'},bubbly:{n:'Bubbly',h:'Baloo 2',b:'Baloo 2'},clean:{n:'Clean',h:'Inter',b:'Inter'},storybook:{n:'Storybook',h:'Lora',b:'Nunito'}};
-const HOMECARDS={share:'Share something',announce:'Announcement',prompt:'Journal prompt',countdown:'Countdown',feed:'Newest posts',who:"Who's here",about:'About this hub'};
-const LOOK_DEF={theme:'bubblegum',acc:'',bg:'',ink:'',hink:'',font:'playful',header:'dots',headerPhoto:'',wall:'plain',wallPhoto:'',logo:'',logoPhoto:'',
-  reacts:['heart','star','flower','sparkle'],word:'letter',
-  tabs:[{k:'home',label:'Home'},{k:'letters',label:'Letters'},{k:'photos',label:'Photos'},{k:'pages',label:'Pages'},{k:'mine',label:'My page'}],
-  home:[{k:'share',show:true,side:false},{k:'announce',show:true,side:false},{k:'prompt',show:true,side:false},{k:'feed',show:true,side:false},{k:'countdown',show:true,side:true},{k:'who',show:true,side:true},{k:'about',show:true,side:true}],
-  announce:'',countdown:{name:'',date:''},
-  prompts:['What made you smile this week?','Tell us about something you are looking forward to.','What is a song stuck in your head right now?','Describe your perfect cozy day.','What is something new you learned lately?','Who is someone you are thankful for, and why?','If we could all go anywhere together, where would we go?']};
-function fillLook(l){const L={...structuredClone(LOOK_DEF),...(l||{})};
-  /* keep any new tabs/cards added in later versions */
-  for(const t of LOOK_DEF.tabs)if(!L.tabs.some(x=>x.k===t.k))L.tabs.push({...t});
-  for(const c of LOOK_DEF.home)if(!L.home.some(x=>x.k===c.k))L.home.push({...c,show:false});
-  L.tabs=L.tabs.filter(t=>LOOK_DEF.tabs.some(x=>x.k===t.k));L.home=L.home.filter(c=>HOMECARDS[c.k]);
-  if(!Array.isArray(L.reacts)||!L.reacts.length)L.reacts=[...LOOK_DEF.reacts];
-  L.reacts=L.reacts.filter(r=>STICKERS.includes(r)).slice(0,6);
-  if(!Array.isArray(L.prompts))L.prompts=[];
-  L.countdown={name:'',date:'',...(L.countdown||{})};
-  return L}
-let draftLook=null;
-const look=()=>draftLook||fillLook(S.set.look);
-const pic=v=>!v?'':String(v).startsWith('data:')?v:drive(v);
-const hexOk=c=>/^#[0-9a-f]{6}$/i.test(c||'');
-const fontVar=k=>{const f=FONTS[k];return f?`--fh:'${f.h}';font-family:'${f.b}',system-ui,sans-serif;`:''};
-function applyLook(){const L=look(),T=THEMES[L.theme]||THEMES.bubblegum,D=T.d||(T.dark?null:DARK),r=document.documentElement.style;
-  const pair=(k,light)=>T.dark?light:`light-dark(${light},${(D||DARK)[k]||light})`;
-  r.setProperty('--acc',hexOk(L.acc)?L.acc:T.acc);r.setProperty('--mint',T.mint);
-  r.setProperty('--bg',pair('bg',hexOk(L.bg)?L.bg:T.bg));r.setProperty('--card',pair('card',T.card));
-  r.setProperty('--ink',pair('ink',hexOk(L.ink)?L.ink:T.ink));r.setProperty('--soft',pair('soft',T.soft));r.setProperty('--line',pair('line',T.line));
-  r.setProperty('--hink',hexOk(L.hink)?L.hink:'#fff');
-  const f=FONTS[L.font]||FONTS.playful;r.setProperty('--fh',`'${f.h}'`);r.setProperty('--fb',`'${f.b}'`);
-  const mode=store.get('gh_mode');document.documentElement.dataset.theme=T.dark?'dark':(mode||'');
-  const top=$('.top');top.style.cssText=L.headerPhoto?`background-image:linear-gradient(#0004,#0006),url('${pic(L.headerPhoto)}');background-size:cover;background-position:center`:pattern(L.header);
-  let ws=$('#wallCss');if(!ws){ws=document.createElement('style');ws.id='wallCss';document.head.appendChild(ws)}
-  const wa=hexOk(L.acc)?L.acc:T.acc;
-  ws.textContent=L.wallPhoto?`body{background-image:linear-gradient(color-mix(in srgb,var(--bg) 82%,transparent),color-mix(in srgb,var(--bg) 82%,transparent)),url('${pic(L.wallPhoto)}');background-size:cover}`:L.wall==='plain'?'':`body{${pattern(L.wall,wa,.14)}}`;
-  const lg=$('#hubLogo');lg.innerHTML=L.logoPhoto?`<span class="av" style="width:52px;height:52px;background-image:url('${esc(pic(L.logoPhoto))}')"></span>`:esc(L.logo||'');
-}
-const COLORS=['#ff4f8b','#ff7a59','#f4b400','#5fcfb6','#4aa3df','#8b6cf0','#c2185b','#3a1029'];
+const PAPERS=[['lined','📏 Lined'],['dots','⚪ Dotted'],['grid','🔲 Grid'],['plain','⬜ Plain'],['tinted','🎨 My colour']];
 const PATTERNS=['dots','hearts','stars','flowers','stripes','checks','waves','plain'];
+const COLORS=['#ff4f8b','#ff7a59','#f4b400','#5fcfb6','#4aa3df','#8b6cf0','#5b3c88','#c2185b','#3a1029'];
 const VERSIONS={
-  friends:{name:'Friends',d:'For you and your girlfriends. Posts go up right away, and letters can be addressed to one person.',approval:false,letters:true},
-  kids:{name:'Kids',d:'For young girls. A grown-up approves every post before others see it, and letters go to the whole group.',approval:true,letters:false},
-  family:{name:'Family',d:'Mixed ages, like moms, sisters, aunts and cousins. Posts go up right away, and letters can be addressed to one person.',approval:false,letters:true}
+  friends:{e:'💖',name:'Friends',d:'For you and your girlfriends. Posts go up right away, and letters can be addressed to one person.',approval:false,letters:true},
+  kids:{e:'🧸',name:'Kids',d:'For young girls. A grown-up approves every post before others see it, and letters go to the whole group.',approval:true,letters:false},
+  family:{e:'🏡',name:'Family',d:'Mixed ages, like moms, sisters, aunts and cousins. Posts go up right away, and letters can be addressed to one person.',approval:false,letters:true}
 };
+const THEMES={
+  bubblegum:{name:'Bubblegum',acc:'#ff4f8b',bg1:'#ffe1ec',bg2:'#fff6e3',ink:'#3a1029',mute:'#8a5470',line:'#f2c9d8',soft:'#fff0f5',mint:'#5fcfb6'},
+  studio:{name:'Studio',acc:'#5b3c88',bg1:'#efe6f8',bg2:'#fdf6e3',ink:'#1d1626',mute:'#5d5269',line:'#d8cfe6',soft:'#f6f1fb',mint:'#2bb673'},
+  lavender:{name:'Lavender',acc:'#8b6cf0',bg1:'#ece6ff',bg2:'#fff0f7',ink:'#2c1f57',mute:'#6d5fa0',line:'#d9cffb',soft:'#f5f2ff',mint:'#ff8fb8'},
+  garden:{name:'Garden',acc:'#3fa66b',bg1:'#e3f5e8',bg2:'#fffbe6',ink:'#173b26',mute:'#4e735f',line:'#c4e5cf',soft:'#f1faf3',mint:'#ff8fa3'},
+  ocean:{name:'Ocean',acc:'#2f8fd6',bg1:'#dff0fb',bg2:'#f2fbf7',ink:'#0e2f47',mute:'#4f7189',line:'#c3e0f2',soft:'#eef7fd',mint:'#ffb44d'},
+  sunshine:{name:'Sunshine',acc:'#e8900a',bg1:'#fff1c9',bg2:'#ffe8ec',ink:'#4a3000',mute:'#7d5f22',line:'#f3dc9c',soft:'#fff9e8',mint:'#4fc3c9'},
+  sleepover:{name:'Sleepover',acc:'#b06cff',bg1:'#1b1430',bg2:'#2b1838',card:'#2a2046',ink:'#f3ecff',mute:'#b9a8dd',line:'#4a3d70',soft:'#32285a',mint:'#ffd166',dark:true}
+};
+const NIGHT={bg1:'#1d1924',bg2:'#2a2233',card:'#25212c',ink:'#f4f0f7',mute:'#b8afc4',line:'#4a4256',soft:'#2f2a37'};
+const FONTS={playful:{n:'Playful',h:'Fredoka',b:'Nunito'},handwritten:{n:'Handwritten',h:'Patrick Hand',b:'Patrick Hand'},bubbly:{n:'Bubbly',h:'Baloo 2',b:'Baloo 2'},clean:{n:'Clean',h:'Inter',b:'Inter'},storybook:{n:'Storybook',h:'Lora',b:'Nunito'}};
+const HOMECARDS={share:['✍️','Share something'],announce:['📣','Announcement'],prompt:['💡','Journal prompt'],countdown:['⏳','Countdown'],feed:['📰','Newest posts'],who:['👋',"Who's here"],about:['ℹ️','About this hub']};
+const TAB_DEF=[{k:'home',emoji:'🏠',label:'Home'},{k:'letters',emoji:'💌',label:'Letters'},{k:'photos',emoji:'📸',label:'Photos'},{k:'pages',emoji:'🎀',label:'Pages'},{k:'mine',emoji:'✨',label:'My page'}];
+const PROMPTS={
+  girls:['What made you smile this week?','Tell us about something you are looking forward to.','What song is stuck in your head right now?','Describe your perfect cozy day.','What is something new you learned lately?','Who are you thankful for this week, and why?','If we could all go anywhere together, where would we go?'],
+  kids:['What was the best part of your day?','Draw or tell about your favourite animal.','What made you laugh today?','What is your favourite snack?','If you could have any superpower, what would it be?','Tell about a friend who was kind to you.'],
+  family:['Share a favourite family memory.','What recipe should we all try?','What is new with you this week?','Tell us about a tradition you love.','What are you grateful for today?','Share a photo from when you were little.'],
+  book:['What are you reading right now?','Which character would you want as a friend?','Share a line you loved this week.','What book should we read next?','Rate your last read out of five stars.','Which book made you cry?'],
+  sleep:['Tell a funny story from this week.','What would be in your dream sleepover snack table?','Share a song for our playlist.','What movie should we watch next?','What is something nobody here knows about you?','Truth or dare, written edition.']
+};
+const PACKS={
+  girls:{e:'🎀',n:"Girls' night",d:'Pink and playful. Letters can go to one person.',version:'friends',look:{theme:'bubblegum',font:'playful',header:'hearts',wall:'dots',word:'letter',reacts:['heart','sparkle','crown','star'],tabs:{home:['🏠','Home'],letters:['💌','Letters'],photos:['📸','Photos'],pages:['🎀','Our pages'],mine:['✨','My page']},prompts:PROMPTS.girls}},
+  kids:{e:'🧸',n:'Little girls',d:'Soft colours and a big friendly font. A grown-up approves every post.',version:'kids',look:{theme:'lavender',font:'bubbly',header:'stars',wall:'stars',word:'note',reacts:['heart','star','rainbow','butterfly'],tabs:{home:['🏠','Home'],letters:['📝','Notes'],photos:['🖍️','Pictures'],pages:['🧸','Friends'],mine:['⭐','Me']},prompts:PROMPTS.kids}},
+  family:{e:'🏡',n:'Family',d:'Garden colours and a storybook font, for every age.',version:'family',look:{theme:'garden',font:'storybook',header:'flowers',wall:'plain',word:'letter',reacts:['heart','flower','sun','star'],tabs:{home:['🏡','Home'],letters:['💌','Letters'],photos:['📷','Photos'],pages:['🌳','Family'],mine:['🌼','My page']},prompts:PROMPTS.family}},
+  book:{e:'📚',n:'Book club',d:'Sunshine colours. Journal entries about what you are reading.',version:'friends',look:{theme:'sunshine',font:'storybook',header:'checks',wall:'plain',word:'journal entry',reacts:['book','heart','star','sparkle'],tabs:{home:['🏠','Home'],letters:['📖','Journal'],photos:['📸','Shelfies'],pages:['📚','Readers'],mine:['🔖','My page']},prompts:PROMPTS.book}},
+  sleep:{e:'🌙',n:'Sleepover',d:'Dark and cozy, with handwritten notes.',version:'friends',look:{theme:'sleepover',font:'handwritten',header:'stars',wall:'stars',word:'note',reacts:['moon','star','heart','music'],tabs:{home:['🏠','Home'],letters:['🌙','Notes'],photos:['📸','Pics'],pages:['🛏️','Pages'],mine:['💤','Me']},prompts:PROMPTS.sleep}},
+  studio:{e:'🎨',n:'Visuals Studio',d:'The Visuals Studio purple and yellow. Keeps your version and words.',version:null,look:{theme:'studio',font:'playful',header:'dots',wall:'plain',reacts:['heart','star','sparkle','rainbow']}}
+};
+const LOOK_DEF={theme:'bubblegum',acc:'',bg:'',ink:'',hink:'',font:'playful',header:'dots',headerPhoto:'',wall:'plain',wallPhoto:'',logo:'',logoPhoto:'',pack:'',
+  reacts:['heart','star','flower','sparkle'],word:'letter',stickers:[],tabs:clone(TAB_DEF),
+  home:[{k:'share',show:true,side:false},{k:'announce',show:true,side:false},{k:'prompt',show:true,side:false},{k:'feed',show:true,side:false},{k:'countdown',show:true,side:true},{k:'who',show:true,side:true},{k:'about',show:true,side:true}],
+  announce:'',countdown:{name:'',date:''},prompts:[...PROMPTS.girls]};
 const DEF={title:'Girls Hub',tagline:'Letters, pictures and pages for each other',version:'friends',approval:false,look:{},f:{letters:true,photos:true,pages:true,comments:true,reactions:true,toOne:true}};
+
 let API=API_URL||store.get('gh_api'),TOKEN=store.get('gh_token');
-const S={sub:'people',demo:!API,me:{id:'demo-me',name:'You',role:'owner'},set:structuredClone(DEF),members:[],posts:[],comments:[],reacts:[],tab:'home',filter:'all',open:null};
+const S={demo:!API,me:{id:'demo-me',name:'You',role:'owner'},set:clone(DEF),members:[],posts:[],comments:[],reacts:[],tab:'home',filter:'all',open:null,sub:'people',edit:false,ptab:'look'};
 const admin=()=>S.me.role==='owner'||S.me.role==='grownup';
+let draftLook=null,draftRules=null;
 
 /* ---------- sample data (demo only) ---------- */
 const now=Date.now(),h=36e5;
 const demoPhoto='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260"><rect width="400" height="260" fill="#ffd1df"/><circle cx="320" cy="60" r="34" fill="#ffc94d"/><path d="M0 200q100-70 200-10t200-30v100H0z" fill="#5fcfb6"/><path d="M0 230q120-40 240 0t160-10v40H0z" fill="#3fae96"/></svg>');
 function loadDemo(){
-  S.members=[{id:'demo-me',name:'You',role:'owner',color:'#ff4f8b',pattern:'hearts',stickers:['heart','sparkle'],bio:'Tap My page to decorate this.',mood:'excited'},
-    {id:'m1',name:'Maya',role:'member',color:'#8b6cf0',pattern:'stars',stickers:['moon','star','butterfly'],bio:'Reading three books at once again.',mood:'cozy'},
+  S.members=[{id:'demo-me',name:'You',role:'owner',color:'#ff4f8b',pattern:'hearts',stickers:['heart','sparkle'],bio:'Tap My page to decorate this.',mood:'excited',faves:[{label:'Favourite colour',value:'Pink'}]},
+    {id:'m1',name:'Maya',role:'member',color:'#8b6cf0',pattern:'stars',stickers:['moon','star','butterfly'],bio:'Reading three books at once again.',mood:'cozy',font:'storybook'},
     {id:'m2',name:'Jo',role:'member',color:'#5fcfb6',pattern:'dots',stickers:['camera','flower'],bio:'Always taking pictures of the sky.',mood:'sunny'},
-    {id:'m3',name:'Priya',role:'member',color:'#ff7a59',pattern:'stripes',stickers:['rainbow','book'],bio:'Ask me about my garden.',mood:'happy'},
+    {id:'m3',name:'Priya',role:'member',color:'#ff7a59',pattern:'stripes',stickers:['rainbow','book'],bio:'Ask me about my garden.',mood:'happy',font:'handwritten'},
     {id:'m4',name:'Rosie',role:'member',color:'#ff4f8b',pattern:'plain',stickers:[],status:'pending',note:"Maya's cousin"}];
-  S.posts=[{id:'p1',uid:'m1',kind:'letter',to:'demo-me',title:'Hi from Maya',text:"I loved our walk today. Next time let's bring snacks and stay until sunset!",ts:now-2*h,status:'live'},
+  S.posts=[{id:'p1',uid:'m1',kind:'letter',to:'demo-me',title:'Hi from Maya',text:"I loved our walk today. Next time let's bring snacks and stay until sunset!",ts:now-2*h,status:'live',paper:'lined',stickers:['heart']},
     {id:'p2',uid:'m2',kind:'photo',to:'all',title:'Picnic hill',text:'The view from our picnic spot.',img:demoPhoto,ts:now-5*h,status:'live'},
-    {id:'p3',uid:'m3',kind:'letter',to:'all',title:'Garden update',text:"The sunflowers finally opened. Come over this weekend and I'll cut some for each of you.",ts:now-26*h,status:'live'}];
+    {id:'p3',uid:'m3',kind:'letter',to:'all',title:'Garden update',text:"The sunflowers finally opened. Come over this weekend and I'll cut some for each of you.",ts:now-26*h,status:'live',paper:'tinted',stickers:['sun','flower']}];
   S.comments=[{id:'c1',postId:'p2',uid:'m1',text:'So pretty!!',ts:now-4*h}];
   S.reacts=[{id:'p2__m1',postId:'p2',uid:'m1',r:'heart'},{id:'p3__m2',postId:'p3',uid:'m2',r:'flower'}];
+  S.set.look={announce:'Sleepover at Maya\'s on Friday!',countdown:{name:'Summer break',date:''}};
 }
 
-/* ---------- helpers ---------- */
-const ico=n=>`<svg class="ico" aria-hidden="true"><use href="#${n}"/></svg>`;
-const mem=id=>S.members.find(m=>m.id===id);
-const people=()=>S.members.filter(m=>m.status!=='pending');
-const name=id=>mem(id)?.name||'Someone';
-const prof=id=>Object.assign({color:'#ff4f8b',pattern:'plain',stickers:[],bio:'',mood:''},mem(id)||{});
+/* ---------- looks ---------- */
+function fillLook(l){const L={...clone(LOOK_DEF),...clone(l||{})};
+  if(!Array.isArray(L.tabs))L.tabs=clone(TAB_DEF);
+  for(const t of TAB_DEF)if(!L.tabs.some(x=>x.k===t.k))L.tabs.push({...t});
+  L.tabs=L.tabs.filter(t=>TAB_DEF.some(x=>x.k===t.k)).map(t=>({...TAB_DEF.find(x=>x.k===t.k),...t}));
+  if(!Array.isArray(L.home))L.home=clone(LOOK_DEF.home);
+  for(const c of LOOK_DEF.home)if(!L.home.some(x=>x.k===c.k))L.home.push({...c,show:false});
+  L.home=L.home.filter(c=>HOMECARDS[c.k]);
+  if(!Array.isArray(L.stickers))L.stickers=[];
+  L.stickers=L.stickers.filter(x=>x&&x.key&&x.src);
+  if(!Array.isArray(L.reacts)||!L.reacts.length)L.reacts=[...LOOK_DEF.reacts];
+  L.reacts=L.reacts.filter(r=>allStickers(L).includes(r)).slice(0,6);if(!L.reacts.length)L.reacts=['heart'];
+  if(!Array.isArray(L.prompts))L.prompts=[];
+  L.countdown={name:'',date:'',...(L.countdown||{})};
+  if(!THEMES[L.theme])L.theme='bubblegum';if(!FONTS[L.font])L.font='playful';
+  return L}
+const look=()=>draftLook||fillLook(S.set.look);
+const rules=()=>draftRules||{title:S.set.title,tagline:S.set.tagline,version:S.set.version};
 const drive=id=>'https://lh3.googleusercontent.com/d/'+encodeURIComponent(id)+'=w1600';
-const imgSrc=p=>p.img||(p.photoId?drive(p.photoId):'');
+const pic=v=>!v?'':/^(data:|blob:)/.test(String(v))?v:drive(v);
+const hexOk=c=>/^#[0-9a-f]{6}$/i.test(c||'');
 const safeColor=c=>/^#[0-9a-f]{3,8}$/i.test(c||'')?c:'#ff4f8b';
-function av(id){const p=prof(id);const src=p.img||(p.photoId?drive(p.photoId):'');return `<span class="av" style="--c:${safeColor(p.color)};${src?`background-image:url('${esc(src)}')`:''}">${src?'':esc(name(id).slice(0,1).toUpperCase())}</span>`}
+const fontCss=k=>{const f=FONTS[k];return f?`--fh:'${f.h}';font-family:'${f.b}',system-ui,sans-serif;`:''};
+const allStickers=(L=look())=>[...STICKERS,...(L.stickers||[]).map(x=>x.key)];
+function stk(key,px=22,L){if(STICKERS.includes(key))return `<svg class="ico" style="width:${px}px;height:${px}px" aria-hidden="true"><use href="#${key}"/></svg>`;
+  const c=((L||look()).stickers||[]).find(x=>x.key===key);return c?`<img class="sticker-img" src="${esc(pic(c.src))}" alt="${esc(c.name||'sticker')}" style="width:${px}px;height:${px}px" referrerpolicy="no-referrer">`:''}
+const stName=k=>STICKERS.includes(k)?k:((look().stickers||[]).find(x=>x.key===k)?.name||'sticker');
 function pattern(p,col='#ffffff',op=.35){const c=encodeURIComponent(col),a=Math.round(op*255).toString(16).padStart(2,'0'),cc=col+a;
   const svgs={hearts:`<svg xmlns='http://www.w3.org/2000/svg' width='40' height='40'><path d='M20 30s-9-5.5-9-11.5a5 5 0 0 1 9-3 5 5 0 0 1 9 3C29 24.5 20 30 20 30z' fill='${c}' opacity='${op}'/></svg>`,stars:`<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44'><path d='M22 8l3.6 7.4 8 1-5.9 5.6 1.5 8L22 26l-7.2 4 1.5-8-5.9-5.6 8-1z' fill='${c}' opacity='${op}'/></svg>`,
     flowers:`<svg xmlns='http://www.w3.org/2000/svg' width='48' height='48'><g fill='${c}' opacity='${op}'><circle cx='24' cy='17' r='5'/><circle cx='31' cy='24' r='5'/><circle cx='24' cy='31' r='5'/><circle cx='17' cy='24' r='5'/></g></svg>`,
@@ -273,8 +315,34 @@ function pattern(p,col='#ffffff',op=.35){const c=encodeURIComponent(col),a=Math.
   if(p==='stripes')return`background-image:repeating-linear-gradient(45deg,${cc} 0 10px,transparent 10px 22px)`;
   if(p==='checks')return`background-image:linear-gradient(45deg,${cc} 25%,transparent 25% 75%,${cc} 75%),linear-gradient(45deg,${cc} 25%,transparent 25% 75%,${cc} 75%);background-size:32px 32px;background-position:0 0,16px 16px`;
   if(svgs[p])return`background-image:url('data:image/svg+xml,${encodeURIComponent(svgs[p].replace(/%23/g,'#')).replace(/'/g,'%27')}')`;return''}
+const darkMQ=matchMedia('(prefers-color-scheme: dark)');
+function applyLook(){const L=look(),T=THEMES[L.theme],r=document.documentElement.style;
+  const mode=store.get('gh_mode'),night=!T.dark&&(mode==='dark'||(mode===''&&darkMQ.matches));
+  const v={...T,card:T.card||'#ffffff',yel:'#ffcf3f',...(night?NIGHT:{})};
+  if(hexOk(L.acc))v.acc=L.acc;if(hexOk(L.bg)&&!night){v.bg1=L.bg;v.bg2=L.bg}if(hexOk(L.ink)&&!night)v.ink=L.ink;
+  for(const k of ['acc','bg1','bg2','card','ink','mute','line','soft','mint','yel'])r.setProperty('--'+k,v[k]);
+  r.setProperty('--hink',hexOk(L.hink)?L.hink:'#ffffff');
+  const f=FONTS[L.font];r.setProperty('--fh',`'${f.h}'`);r.setProperty('--fb',`'${f.b}'`);
+  document.documentElement.style.colorScheme=(T.dark||night)?'dark':'light';
+  $('#cover').style.cssText=L.headerPhoto?`background-image:linear-gradient(#0003,#0006),url('${pic(L.headerPhoto)}');background-size:cover;background-position:center`:pattern(L.header);
+  let ws=$('#wallCss');if(!ws){ws=document.createElement('style');ws.id='wallCss';document.head.appendChild(ws)}
+  ws.textContent=L.wallPhoto?`body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('${pic(L.wallPhoto)}') center/cover;opacity:.2}`:L.wall==='plain'?'':`body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;${pattern(L.wall,v.acc,.14)}}`;
+  $('#hubLogo').innerHTML=L.logoPhoto?`<span class="av" style="background-image:url('${esc(pic(L.logoPhoto))}')"></span>`:esc(L.logo||'');
+}
+darkMQ.addEventListener?.('change',()=>applyLook());
+
+/* ---------- people ---------- */
+const mem=id=>S.members.find(m=>m.id===id);
+const people=()=>S.members.filter(m=>m.status!=='pending');
+const name=id=>mem(id)?.name||'Someone';
+const prof=id=>Object.assign({color:'#ff4f8b',pattern:'plain',stickers:[],bio:'',mood:'',faves:[],font:''},mem(id)||{});
+const imgSrc=p=>p.img||(p.photoId?drive(p.photoId):'');
+function av(id){const p=prof(id);const src=p.img||(p.photoId?drive(p.photoId):'');return `<span class="av" style="--c:${safeColor(p.color)};${src?`background-image:url('${esc(src)}')`:''}">${src?'':esc(name(id).slice(0,1).toUpperCase())}</span>`}
 function ago(t){const m=Math.round((Date.now()-t)/6e4);if(m<1)return'just now';if(m<60)return m+' min ago';const hh=Math.round(m/60);if(hh<24)return hh+' hr ago';const d=Math.round(hh/24);return d<7?d+' day'+(d>1?'s':'')+' ago':new Date(t).toLocaleDateString()}
 const note=(msg,keep)=>{const n=$('#notice');n.textContent=msg;n.classList.toggle('hide',!msg);if(msg&&!keep)setTimeout(()=>n.textContent===msg&&n.classList.add('hide'),5000)};
+const cap=w=>String(w||'').charAt(0).toUpperCase()+String(w||'').slice(1);
+const W=()=>look().word||'letter';
+const tabOn=k=>k==='home'||k==='mine'||!!S.set.f[k];
 
 /* ---------- API ---------- */
 async function api(action,data={}){
@@ -282,34 +350,33 @@ async function api(action,data={}){
   const j=await r.json();
   if(!j.ok){if(j.signin){TOKEN='';store.set('gh_token','');gate('login')}throw new Error(j.error||'Something went wrong')}
   return j}
-function take(j){if(!j.settings)return;S.set={...structuredClone(DEF),...j.settings,look:j.settings.look||{},f:{...DEF.f,...(j.settings.f||{})}};S.me=j.me;S.members=j.members||[];S.posts=j.posts||[];S.comments=j.comments||[];S.reacts=j.reacts||[];if(j.pinFor)S.pinFor=j.pinFor;render();if(S.me?.mustChange)gate('newpin')}
-/* do(): runs on the server when connected, or changes sample data in the demo */
+function take(j){if(!j.settings)return;S.set={...clone(DEF),...j.settings,look:j.settings.look||{},f:{...DEF.f,...(j.settings.f||{})}};S.me=j.me;S.members=j.members||[];S.posts=j.posts||[];S.comments=j.comments||[];S.reacts=j.reacts||[];if(j.pinFor)S.pinFor=j.pinFor;render();if(S.me?.mustChange)gate('newpin')}
 async function act(action,data,demoFn){if(S.demo){demoFn&&demoFn();render();return}take(await api(action,data))}
-async function refresh(){if(S.demo||!TOKEN||document.hidden||$('#dlg').open||draft||draftLook)return;try{take(await api('load'))}catch{}}
+async function refresh(){if(S.demo||!TOKEN||document.hidden||$('#dlg').open||draft||S.edit)return;try{take(await api('load'))}catch{}}
 
 /* ---------- gate (setup, sign in, ask to join, new PIN) ---------- */
 function hello(j){S.set.title=j.title||S.set.title;S.needsCode=!!j.needsCode}
 function gate(mode){const g=$('#gate'),f=$('#gateForm');g.classList.remove('hide');
-  if(mode==='setup')f.innerHTML=`<h2>Connect your hub</h2><p class="muted" style="margin:0">Paste the web app URL from your Girls Hub Apps Script (Deploy → Web app).</p>
+  if(mode==='setup')f.innerHTML=`<h2>🔌 Connect your hub</h2><p class="note" style="margin:0">Paste the web app URL from your Girls Hub Apps Script (Deploy → Web app).</p>
     <label class="f">Web app URL <input id="gUrl" type="url" required placeholder="https://script.google.com/macros/s/…/exec"></label>
-    <div class="row"><button class="btn" data-g="saveUrl">Connect</button><button class="btn alt" type="button" data-g="demo">Look around first</button></div><span class="muted" id="gMsg"></span>`;
-  else if(mode==='join')f.innerHTML=`<h2>Ask to join ${esc(S.set.title)}</h2><p class="muted" style="margin:0">The hub owner will get your request and send you a PIN. The first time you sign in, you will pick your own PIN.</p>
+    <div class="row"><button class="btn pri" data-g="saveUrl">Connect</button><button class="btn" type="button" data-g="demo">👀 Look around first</button></div><span class="note" id="gMsg"></span>`;
+  else if(mode==='join')f.innerHTML=`<h2>👋 Ask to join ${esc(S.set.title)}</h2><p class="note" style="margin:0">The hub owner will get your request and send you a PIN. The first time you sign in, you will pick your own PIN.</p>
     <label class="f">Your name <input id="jName" maxlength="30" required placeholder="The name you'll sign in with"></label>
     ${S.needsCode?'<label class="f">Join code <input id="jCode" maxlength="20" required placeholder="From the hub owner"></label>':''}
-    <label class="f">Note for the owner <span class="muted">(optional)</span><input id="jNote" maxlength="140" placeholder="How you know them"></label>
-    <div class="row"><button class="btn">Send request</button><button class="btn alt" type="button" data-g="toLogin">Back to sign in</button></div><span class="muted" id="gMsg"></span>`;
-  else if(mode==='left')f.innerHTML=`<h2>You've left ${esc(S.set.title)}</h2><p style="margin:0">Your page and everything you posted have been deleted. If you ever want to come back, you can ask to join again.</p>
-    <div class="row"><button class="btn alt" type="button" data-g="toLogin">Back to the start</button></div>`;
-  else if(mode==='sent')f.innerHTML=`<h2>Request sent!</h2><p style="margin:0">The hub owner will send you a PIN. Then come back here, sign in with your name and that PIN, and pick your own.</p>
-    <div class="row"><button class="btn" type="button" data-g="toLogin">Go to sign in</button></div>`;
-  else if(mode==='newpin')f.innerHTML=`<h2>Pick your own PIN</h2><p class="muted" style="margin:0">Choose 4 to 8 numbers you'll remember. You'll use it with your name to sign in.</p>
+    <label class="f">Note for the owner <span class="note">(optional)</span><input id="jNote" maxlength="140" placeholder="How you know them"></label>
+    <div class="row"><button class="btn pri">📨 Send request</button><button class="btn" type="button" data-g="toLogin">Back to sign in</button></div><span class="note" id="gMsg"></span>`;
+  else if(mode==='left')f.innerHTML=`<h2>👋 You've left ${esc(S.set.title)}</h2><p style="margin:0">Your page and everything you posted have been deleted. If you ever want to come back, you can ask to join again.</p>
+    <div class="row"><button class="btn" type="button" data-g="toLogin">Back to the start</button></div>`;
+  else if(mode==='sent')f.innerHTML=`<h2>📨 Request sent!</h2><p style="margin:0">The hub owner will send you a PIN. Then come back here, sign in with your name and that PIN, and pick your own.</p>
+    <div class="row"><button class="btn pri" type="button" data-g="toLogin">Go to sign in</button></div>`;
+  else if(mode==='newpin')f.innerHTML=`<h2>🔑 Pick your own PIN</h2><p class="note" style="margin:0">Choose 4 to 8 numbers you'll remember. You'll use it with your name to sign in.</p>
     <label class="f">New PIN <input id="nPin1" type="password" inputmode="numeric" autocomplete="new-password" required></label>
     <label class="f">Type it again <input id="nPin2" type="password" inputmode="numeric" autocomplete="new-password" required></label>
-    <div class="row"><button class="btn">Save my PIN</button></div><span class="muted" id="gMsg"></span>`;
-  else f.innerHTML=`<h2 id="gTitle">${esc(S.set.title)}</h2><p class="muted" style="margin:0">Sign in with your name and PIN.</p>
+    <div class="row"><button class="btn pri">Save my PIN</button></div><span class="note" id="gMsg"></span>`;
+  else f.innerHTML=`<h2 id="gTitle">${esc(look().logo||'💌')} ${esc(S.set.title)}</h2><p class="note" style="margin:0">Sign in with your name and PIN.</p>
     <label class="f">Name <input id="gName" autocomplete="username" required></label>
     <label class="f">PIN <input id="gPin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
-    <div class="row"><button class="btn" data-g="login">Sign in</button><button class="btn alt" type="button" data-g="join">New here? Ask to join</button>${API_URL?'':'<button class="btn alt sm" type="button" data-g="reset">Change hub</button>'}</div><span class="muted" id="gMsg"></span>`;
+    <div class="row"><button class="btn pri" data-g="login">Sign in</button><button class="btn" type="button" data-g="join">👋 New here? Ask to join</button>${API_URL?'':'<button class="btn sm gh" type="button" data-g="reset">Change hub</button>'}</div><span class="note" id="gMsg"></span>`;
   f.dataset.mode=mode}
 $('#gateForm').addEventListener('submit',async e=>{e.preventDefault();const mode=e.target.dataset.mode,msg=$('#gMsg');
   try{if(mode==='setup'){const u=$('#gUrl').value.trim();if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(u))throw new Error('That does not look like an Apps Script web app URL.');
@@ -327,71 +394,80 @@ $('#gateForm').addEventListener('click',e=>{const g=e.target.closest('[data-g]')
   if(g==='reset'){store.set('gh_api','');store.set('gh_token','');API='';TOKEN='';S.demo=true;gate('setup')}});
 
 /* ---------- tabs ---------- */
-const tabOn=k=>k==='home'||k==='mine'||!!S.set.f[k];
-const tabName=k=>(look().tabs.find(t=>t.k===k)?.label)||k;
-const W=()=>look().word||'letter';
-function tabs(){const t=[...look().tabs.filter(x=>tabOn(x.k)).map(x=>[x.k,esc(x.label||x.k)]),['settings',admin()?'Settings':'About']];
+function tabs(){const L=look();
+  const t=[...L.tabs.filter(x=>tabOn(x.k)).map(x=>[x.k,x.emoji,x.label||x.k]),['settings','⚙️',admin()?'Settings':'About']];
   if(!t.some(x=>x[0]===S.tab))S.tab='home';
-  $('#tabs').innerHTML=t.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${l}</button>`).join('')}
+  $('#tabs').innerHTML=t.map(([k,e,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${e?`<span aria-hidden="true">${esc(e)}</span>`:''}${esc(l)}</button>`).join('')}
 
-/* ---------- post card ---------- */
+/* ---------- posts ---------- */
 function postCard(p){
-  const mine=p.uid===S.me.id,f=S.set.f,pr=prof(p.uid);
+  const mine=p.uid===S.me.id,f=S.set.f,pr=prof(p.uid),L=look();
   const rs=S.reacts.filter(r=>r.postId===p.id),myR=rs.find(r=>r.uid===S.me.id);
   const cs=S.comments.filter(c=>c.postId===p.id).sort((a,b)=>a.ts-b.ts);
   const to=p.kind==='letter'?(p.to&&p.to!=='all'?` to <b>${esc(name(p.to))}</b>`:' to everyone'):'';
-  const src=imgSrc(p);
-  const stk=(p.stickers||[]).filter(x=>STICKERS.includes(x));
-  return `<article class="card post" data-id="${esc(p.id)}">${stk.length?`<div class="post-stk">${stk.map(x=>`<svg aria-hidden="true"><use href="#${x}"/></svg>`).join('')}</div>`:''}
-   <div class="post-h">${av(p.uid)}<div><span class="who">${esc(name(p.uid))}</span><span class="muted">${to} · ${ago(p.ts)}</span></div>
-    <span style="margin-left:auto" class="row">${p.status==='pending'?'<span class="chip pend">Waiting for approval</span>':''}<span class="chip">${ico(p.kind==='photo'?'camera':'book')}${p.kind==='photo'?'Photo':esc(cap(W()))}</span></span></div>
+  const src=imgSrc(p),st=(p.stickers||[]).filter(x=>allStickers().includes(x));
+  const paper=PAPERS.some(x=>x[0]===p.paper)?p.paper:'lined';
+  return `<article class="card post" data-id="${esc(p.id)}">${st.length?`<div class="post-stk">${st.map(x=>stk(x,40)).join('')}</div>`:''}
+   <div class="post-h">${av(p.uid)}<div><b>${esc(name(p.uid))}</b><span class="note">${to} · ${ago(p.ts)}</span></div>
+    <span style="margin-left:auto" class="row">${p.status==='pending'?'<span class="chip pend">⏳ Waiting for approval</span>':''}<span class="chip">${p.kind==='photo'?'📸 Photo':'💌 '+esc(cap(W()))}</span></span></div>
    ${src?`<img class="photo" src="${esc(src)}" alt="${esc(p.title||'Shared photo')}" loading="lazy" referrerpolicy="no-referrer">`:''}
-   <div class="${p.kind==='letter'?'letter paper-'+(PAPERS.some(x=>x[0]===p.paper)?p.paper:'lined'):''}" style="--c:${safeColor(pr.color)};${p.kind==='letter'?fontVar(pr.font):''}">${p.title?`<h3>${esc(p.title)}</h3>`:''}<div class="txt">${esc(p.text)}</div></div>
-   ${f.reactions?`<div class="reacts">${look().reacts.map(r=>{const n=rs.filter(x=>x.r===r).length;return`<button data-react="${r}" aria-pressed="${myR?.r===r}" aria-label="${r} reaction, ${n}">${ico(r)}${n||''}</button>`}).join('')}</div>`:''}
+   <div class="${p.kind==='letter'?'letter paper-'+paper:''}" style="--c:${safeColor(pr.color)};${p.kind==='letter'?fontCss(pr.font):''}">${p.title?`<h3>${esc(p.title)}</h3>`:''}<div class="txt">${esc(p.text)}</div></div>
+   ${f.reactions?`<div class="reacts">${L.reacts.map(r=>{const n=rs.filter(x=>x.r===r).length;return`<button data-react="${esc(r)}" aria-pressed="${myR?.r===r}" aria-label="${esc(stName(r))} reaction, ${n}">${stk(r,22)}${n||''}</button>`}).join('')}</div>`:''}
    ${f.comments?`<div class="cmts">${cs.map(c=>`<div class="cmt"><b>${esc(name(c.uid))}</b>${esc(c.text)}</div>`).join('')}
-     <form class="cform" data-cmt><input name="t" maxlength="300" placeholder="Write a nice reply…" aria-label="Reply"><button class="btn sm">Send</button></form></div>`:''}
-   ${(mine||admin())?`<div class="row">${admin()&&p.status==='pending'?'<button class="btn sm mint" data-approve>Approve</button>':''}<button class="btn sm alt" data-del>Remove</button></div>`:''}
+     <form class="cform" data-cmt><input name="t" maxlength="300" placeholder="Write a nice reply…" aria-label="Reply"><button class="btn sm pri">Send</button></form></div>`:''}
+   <div class="row acts">${admin()&&p.status==='pending'?'<button class="btn sm mint" data-approve>✅ Approve</button>':''}${p.kind==='letter'?'<button class="btn sm gh" data-print>🖨️ Print</button>':''}${(mine||admin())?'<button class="btn sm gh" data-del>🗑️ Remove</button>':''}</div>
   </article>`}
-const empty=(icon,msg)=>`<div class="card empty"><svg aria-hidden="true"><use href="#${icon}"/></svg><p>${msg}</p></div>`;
+const empty=(icon,msg)=>`<div class="card empty">${stk(icon,48)}<p>${msg}</p></div>`;
 const feed=list=>list.length?list.map(postCard).join(''):empty('sparkle','Nothing here yet. Be the first to share something!');
 
-/* ---------- views ---------- */
-const cap=w=>String(w||'').charAt(0).toUpperCase()+String(w||'').slice(1);
+/* ---------- home ---------- */
 function todaysPrompt(){const ps=look().prompts.filter(x=>String(x).trim());if(!ps.length)return'';const d=new Date();return ps[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%ps.length]}
 function daysUntil(ds){if(!/^\d{4}-\d{2}-\d{2}$/.test(ds||''))return null;const [y,m,d]=ds.split('-').map(Number);const t=new Date(y,m-1,d),n=new Date();n.setHours(0,0,0,0);return Math.round((t-n)/864e5)}
-function homeCard(k){const L=look(),f=S.set.f;
-  if(k==='share')return (f.letters||f.photos)?`<div class="card"><h2>Share something</h2><div class="row">
-      ${f.letters?`<button class="btn" data-new="letter">${ico('book')} Write a ${esc(W())}</button>`:''}
-      ${f.photos?`<button class="btn mint" data-new="photo">${ico('camera')} Post a photo</button>`:''}</div></div>`:'';
-  if(k==='announce')return L.announce.trim()?`<div class="card hl"><h2>${ico('sparkle')} News</h2><p style="margin:0;white-space:pre-wrap">${esc(L.announce)}</p></div>`:'';
-  if(k==='prompt'){const q=todaysPrompt();return q&&f.letters?`<div class="card"><h2>Today's prompt</h2><p style="margin:0 0 12px;font-size:19px">${esc(q)}</p><button class="btn sm" data-new="letter" data-prompt="1">Answer it</button></div>`:''}
-  if(k==='countdown'){const n=daysUntil(L.countdown.date);if(n===null||n<0||!L.countdown.name.trim())return'';
+const ghost=(k,msg)=>`<div class="ghost">${HOMECARDS[k][0]} <b>${HOMECARDS[k][1]}</b><br><span class="note">${msg}</span></div>`;
+function homeCard(k){const L=look(),f=S.set.f,ed=S.edit;
+  if(k==='share')return (f.letters||f.photos)?`<div class="card"><h2>✍️ Share something</h2><div class="row">
+      ${f.letters?`<button class="btn pri" data-new="letter">💌 Write a ${esc(W())}</button>`:''}
+      ${f.photos?`<button class="btn mint" data-new="photo">📸 Post a photo</button>`:''}</div></div>`:(ed?ghost(k,'Turn Letters or Photos on in Hub rules.'):'');
+  if(k==='announce'){if(ed)return `<div class="card hl"><h2>📣 News</h2><div contenteditable="plaintext-only" data-inline="announce" style="white-space:pre-wrap;min-height:1.5em" aria-label="Announcement">${esc(L.announce)}</div><p class="note" style="margin:6px 0 0">✏️ Tap the words to change them. Leave it empty to hide the card.</p></div>`;
+    return L.announce.trim()?`<div class="card hl"><h2>📣 News</h2><p style="margin:0;white-space:pre-wrap">${esc(L.announce)}</p></div>`:''}
+  if(k==='prompt'){const q=todaysPrompt();if(!f.letters)return ed?ghost(k,'Turn Letters on in Hub rules.'):'';
+    return q?`<div class="card"><h2>💡 Today's prompt</h2><p style="margin:0 0 12px;font-size:19px">${esc(q)}</p><button class="btn sm yel" data-new="letter" data-prompt="1">✍️ Answer it</button>${ed?'<p class="note" style="margin:8px 0 0">A new one shows each day. Change the list in 🧩 Layout.</p>':''}</div>`:(ed?ghost(k,'Add prompts in 🧩 Layout.'):'')}
+  if(k==='countdown'){const n=daysUntil(L.countdown.date);
+    if(ed)return `<div class="card"><h2>⏳ Countdown</h2><div class="row"><input class="inp" style="flex:2" data-inline="cdName" maxlength="40" value="${esc(L.countdown.name)}" placeholder="Summer break" aria-label="Counting down to"><input class="inp" style="flex:1" type="date" data-inline="cdDate" value="${esc(L.countdown.date)}" aria-label="Date"></div>${n!==null&&n>=0&&L.countdown.name.trim()?`<p style="margin:10px 0 0;text-align:center"><span class="big-num">${n===0?'Today!':n}</span></p>`:'<p class="note" style="margin:8px 0 0">Add a name and a date to show it.</p>'}</div>`;
+    if(n===null||n<0||!L.countdown.name.trim())return'';
     return `<div class="card" style="text-align:center"><div class="big-num">${n===0?'Today!':n}</div><p style="margin:6px 0 0">${n===0?'':n===1?'day until ':'days until '}<b>${esc(L.countdown.name)}</b></p></div>`}
   if(k==='feed')return feed(S.posts);
-  if(k==='who')return `<div class="card"><h2>Who's here</h2><div class="stack-v">${people().map(m=>`<button class="row" data-person="${esc(m.id)}" style="border:0;background:none;padding:0;text-align:left;color:inherit">${av(m.id)}<span><b>${esc(m.name)}</b><br><span class="muted">${esc(m.mood||'')}</span></span></button>`).join('')}</div></div>`;
-  if(k==='about')return `<div class="card"><h2>${esc(VERSIONS[S.set.version]?.name||'')} hub</h2><p class="muted" style="margin:0">${esc(VERSIONS[S.set.version]?.d||'')}</p></div>`;
+  if(k==='who')return `<div class="card"><h2>👋 Who's here</h2><div class="stack-v" style="gap:10px">${people().map(m=>`<button class="row" data-person="${esc(m.id)}" style="border:0;background:none;padding:0;text-align:left;color:inherit">${av(m.id)}<span><b>${esc(m.name)}</b><br><span class="note">${esc(m.mood||'')}</span></span></button>`).join('')}</div></div>`;
+  if(k==='about'){const v=VERSIONS[rules().version]||VERSIONS.friends;return `<div class="card"><h2>${v.e} ${esc(v.name)} hub</h2><p class="note" style="margin:0">${esc(v.d)}</p></div>`}
   return ''}
+function wrapCard(c,i,arr){const k=c.k,html=homeCard(k),ed=S.edit;
+  if(!ed)return c.show?html:'';
+  const bar=`<div class="hc-bar"><b>${HOMECARDS[k][0]} ${HOMECARDS[k][1]}</b><button data-hcmv="${k}" data-d="-1" aria-label="Move up">↑</button><button data-hcmv="${k}" data-d="1" aria-label="Move down">↓</button><button data-hcside="${k}" aria-label="Move to the ${c.side?'main':'side'} column">${c.side?'⇠':'⇢'}</button><button data-hcshow="${k}" aria-label="${c.show?'Hide':'Show'} this card">${c.show?'👁️':'🙈'}</button></div>`;
+  return `<div class="hc ${c.show?'':'off'}">${bar}${html||ghost(k,'Nothing to show yet.')}</div>`}
 function vHome(){
   const pend=S.posts.filter(p=>p.status==='pending').length,L=look();
-  const main=L.home.filter(c=>c.show&&!c.side).map(c=>homeCard(c.k)).join('');
-  const side=(admin()&&pend?`<div class="card"><h2>${pend} waiting</h2><p class="muted">Posts in the approval queue.</p><button class="btn sm" data-go="settings">Review</button></div>`:'')+L.home.filter(c=>c.show&&c.side).map(c=>homeCard(c.k)).join('');
-  return side.trim()?`<div class="grid"><div class="stack-v">${main}</div><aside class="stack-v">${side}</aside></div>`:`<div class="stack-v" style="max-width:820px;margin:auto">${main}</div>`}
+  const main=L.home.filter(c=>!c.side).map(wrapCard).join(''),sideCards=L.home.filter(c=>c.side).map(wrapCard).join('');
+  const side=(admin()&&pend&&!S.edit?`<div class="card hl"><h2>⏳ ${pend} waiting</h2><p class="note">Posts in the approval queue.</p><button class="btn sm pri" data-go="settings">Review</button></div>`:'')+sideCards;
+  const gap=S.edit?'gap:30px;padding-top:12px':'';
+  return side.trim()?`<div class="grid"><div class="stack-v" style="${gap}">${main}</div><aside class="stack-v" style="${gap}">${side}</aside></div>`:`<div class="stack-v" style="max-width:820px;margin:auto;${gap}">${main}</div>`}
+
+/* ---------- other tabs ---------- */
 function vLetters(){
-  const segs=[['all','All'],['to','To me'],['from','From me']];
+  const segs=[['all','📬 All'],['to','📥 To me'],['from','📤 From me']];
   const l=S.posts.filter(p=>p.kind==='letter').filter(p=>S.filter==='to'?(p.to===S.me.id||p.to==='all'):S.filter==='from'?p.uid===S.me.id:true);
-  return `<div class="row" style="justify-content:space-between"><div class="seg">${segs.map(([k,t])=>`<button data-filter="${k}" aria-pressed="${S.filter===k}">${t}</button>`).join('')}</div><button class="btn" data-new="letter">Write a ${esc(W())}</button></div>
-   <div class="stack-v" style="max-width:760px">${feed(l)}</div>`}
+  return `<div class="row" style="justify-content:space-between;align-items:flex-start"><div class="seg" style="flex:1;max-width:460px">${segs.map(([k,t])=>`<button data-filter="${k}" aria-pressed="${S.filter===k}">${t}</button>`).join('')}</div><button class="btn pri" data-new="letter">💌 Write a ${esc(W())}</button></div>
+   <div class="stack-v" style="max-width:780px;gap:22px">${feed(l)}</div>`}
 function vPhotos(){const l=S.posts.filter(p=>p.kind==='photo');
-  return `<div class="row" style="justify-content:flex-end;margin-bottom:14px"><button class="btn mint" data-new="photo">Post a photo</button></div>${l.length?`<div class="photos">${l.map(postCard).join('')}</div>`:empty('camera','No photos yet.')}`}
+  return `<div class="row" style="justify-content:flex-end;margin-bottom:16px"><button class="btn mint" data-new="photo">📸 Post a photo</button></div>${l.length?`<div class="photos">${l.map(postCard).join('')}</div>`:empty('camera','No photos yet.')}`}
 function pageCard(id,big,p=prof(id)){
   const ban=p.bannerImg||(p.bannerId?drive(p.bannerId):'');
   const faves=(p.faves||[]).filter(x=>x&&(x.label||x.value));
-  return `<${big?'div':'button'} class="page ${big?'big':''}" ${big?'':`data-person="${esc(id)}"`} style="--c:${safeColor(p.color)};color:inherit;${fontVar(p.font)}">
-   <div class="banner" style="${ban?`background-image:url('${esc(ban)}');background-size:cover;background-position:center`:pattern(p.pattern)}"><div class="stick">${(p.stickers||[]).slice(0,6).map(s=>STICKERS.includes(s)?`<svg aria-hidden="true"><use href="#${s}"/></svg>`:'').join('')}</div>${av(id)}</div>
-   <div class="page-b"><h3 style="font-size:${big?32:20}px">${esc(name(id))}</h3>${p.mood?`<span class="chip">Feeling ${esc(p.mood)}</span>`:''}<p class="muted" style="margin:0">${esc(p.bio)}</p>${faves.length?`<ul class="faves">${faves.map(x=>`<li><b>${esc(x.label)}</b>${esc(x.value)}</li>`).join('')}</ul>`:''}</div></${big?'div':'button'}>`}
+  return `<${big?'div':'button'} class="page ${big?'big':''}" ${big?'':`data-person="${esc(id)}"`} style="--c:${safeColor(p.color)};${fontCss(p.font)}">
+   <div class="banner" style="${ban?`background-image:url('${esc(ban)}');background-size:cover;background-position:center`:pattern(p.pattern)}"><div class="stick">${(p.stickers||[]).filter(x=>allStickers().includes(x)).slice(0,6).map(x=>stk(x,big?46:32)).join('')}</div>${av(id)}</div>
+   <div class="page-b"><h3 style="font-size:${big?34:21}px">${esc(name(id))}</h3>${p.mood?`<span class="chip">😊 Feeling ${esc(p.mood)}</span>`:''}<p style="margin:0;font-weight:600">${esc(p.bio)}</p>${faves.length?`<ul class="faves">${faves.map(x=>`<li><b>${esc(x.label)}</b>${esc(x.value)}</li>`).join('')}</ul>`:''}</div></${big?'div':'button'}>`}
 function vPages(){
   if(S.open){const l=S.posts.filter(p=>p.uid===S.open);
-    return `<button class="btn alt sm" data-back style="margin-bottom:14px">← All pages</button><div class="stack-v" style="max-width:820px">${pageCard(S.open,true)}${feed(l)}</div>`}
+    return `<button class="btn sm" data-back style="margin-bottom:14px">← All pages</button><div class="stack-v" style="max-width:820px;gap:22px">${pageCard(S.open,true)}${feed(l)}</div>`}
   return people().length?`<div class="pages">${people().map(m=>pageCard(m.id)).join('')}</div>`:empty('flower','No pages yet.')}
 let draft=null,draftPic=null,draftBanner=null;
 function previewCard(){const m=mem(S.me.id);if(!m)return'';const keep={...m};Object.assign(m,draft,draftPic?{img:draftPic}:{},draftBanner?{bannerImg:draftBanner}:{},draft?.noBanner?{bannerId:'',bannerImg:''}:{});const out=pageCard(S.me.id,true);Object.keys(m).forEach(k=>delete m[k]);Object.assign(m,keep);return out}
@@ -400,153 +476,201 @@ function vMine(){
     draft={color:p.color,pattern:p.pattern,stickers:[...(p.stickers||[])],mood:p.mood||'',bio:p.bio||'',font:p.font||'',faves:fv.slice(0,3).map(x=>({label:x.label||'',value:x.value||''})),noBanner:false}}
   const d=draft;
   return `<div class="grid"><div class="card form">
-   <h2>Decorate my page</h2>
+   <h2>🎨 Decorate my page</h2>
    <div><b>Colour</b><div class="swatches" style="margin-top:6px">${COLORS.map(c=>`<button type="button" data-color="${c}" aria-label="Colour ${c}" aria-pressed="${d.color===c}" style="background:${c}"></button>`).join('')}</div></div>
    <div><b>Banner</b><div class="pick" style="margin-top:6px">${PATTERNS.map(p=>`<button type="button" data-pat="${p}" aria-pressed="${d.pattern===p}" aria-label="${p} banner"><span class="pat" style="background-color:${safeColor(d.color)};${pattern(p)}"></span></button>`).join('')}</div></div>
-   <div><b>Stickers</b> <span class="muted">(up to 6)</span><div class="pick" style="margin-top:6px">${STICKERS.map(s=>`<button type="button" data-stk="${s}" aria-pressed="${d.stickers.includes(s)}" aria-label="${s} sticker"><svg aria-hidden="true"><use href="#${s}"/></svg></button>`).join('')}</div></div>
-   <label class="f">Feeling <input id="dMood" maxlength="30" value="${esc(d.mood)}" placeholder="happy, cozy, sleepy…"></label>
-   <label class="f">About me <textarea id="dBio" maxlength="240" placeholder="A little bit about you">${esc(d.bio)}</textarea></label>
-   <label class="f">Profile picture <input id="dPic" type="file" accept="image/*"></label>
-   <div class="row"><label class="f" style="flex:1">Banner picture <span class="muted">(covers the banner pattern)</span><input id="dBan" type="file" accept="image/*"></label>${(prof(S.me.id).bannerId||draftBanner)&&!d.noBanner?'<button class="btn sm alt" type="button" id="noBan">Use a pattern instead</button>':''}</div>
+   <div class="row"><label class="f" style="flex:1">🖼️ Banner picture <span class="note">(covers the pattern)</span><input id="dBan" type="file" accept="image/*"></label>${(prof(S.me.id).bannerId||draftBanner)&&!d.noBanner?'<button class="btn sm gh" type="button" id="noBan">Use a pattern instead</button>':''}</div>
+   <div><b>Stickers</b> <span class="note">(up to 6)</span><div class="pick" style="margin-top:6px">${allStickers().map(s=>`<button type="button" data-stk="${esc(s)}" aria-pressed="${d.stickers.includes(s)}" aria-label="${esc(stName(s))} sticker">${stk(s,32)}</button>`).join('')}</div></div>
    <div><b>Page font</b><div class="pick fonts" style="margin-top:6px"><button type="button" data-pfont="" aria-pressed="${!d.font}">Aa<small>Hub's font</small></button>${Object.entries(FONTS).map(([k,f])=>`<button type="button" data-pfont="${k}" aria-pressed="${d.font===k}" style="font-family:'${f.h}'">Aa<small>${f.n}</small></button>`).join('')}</div></div>
-   <div><b>My favourites</b> <span class="muted">(show up on your page)</span><div class="stack-v" style="gap:8px;margin-top:6px">${d.faves.map((x,i)=>`<div class="row"><input data-fl="${i}" maxlength="24" value="${esc(x.label)}" placeholder="${['Favourite colour','Favourite food','Favourite song'][i]}" style="flex:1;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--card);font-size:16px"><input data-fv="${i}" maxlength="60" value="${esc(x.value)}" placeholder="${['Purple','Tacos','Anything by…'][i]}" style="flex:2;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--card);font-size:16px"></div>`).join('')}</div></div>
-   <div class="row"><button class="btn" id="saveMine">Save my page</button><button class="btn alt" id="undoMine">Undo changes</button><span class="muted" id="mineMsg"></span></div>
-  </div><aside class="stack-v"><b>Preview</b><div id="prev">${previewCard()}</div>
-   <div class="card form"><h2>How I see the hub</h2><p class="muted" style="margin:0">Only changes this device.</p>
-    <div class="seg" style="margin:0">${[['','Match my device'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-mode="${k}" aria-pressed="${(store.get('gh_mode')||'')===k}">${l}</button>`).join('')}</div>${THEMES[look().theme]?.dark?'<p class="muted" style="margin:0">This hub uses a dark theme, so it stays dark.</p>':''}</div>
-   <div class="card form"><h2>Change my PIN</h2>
+   <label class="f">😊 Feeling <input id="dMood" maxlength="30" value="${esc(d.mood)}" placeholder="happy, cozy, sleepy…"></label>
+   <label class="f">📝 About me <textarea id="dBio" maxlength="240" placeholder="A little bit about you">${esc(d.bio)}</textarea></label>
+   <div><b>⭐ My favourites</b> <span class="note">(show up on your page)</span><div class="stack-v" style="gap:8px;margin-top:6px">${d.faves.map((x,i)=>`<div class="row"><input class="inp" data-fl="${i}" maxlength="24" value="${esc(x.label)}" placeholder="${['Favourite colour','Favourite food','Favourite song'][i]}" style="flex:1"><input class="inp" data-fv="${i}" maxlength="60" value="${esc(x.value)}" placeholder="${['Purple','Tacos','Anything by…'][i]}" style="flex:2"></div>`).join('')}</div></div>
+   <label class="f">📷 Profile picture <input id="dPic" type="file" accept="image/*"></label>
+   <div class="row"><button class="btn pri" id="saveMine">💾 Save my page</button><button class="btn" id="undoMine">↺ Undo changes</button><span class="note" id="mineMsg"></span></div>
+  </div><aside class="stack-v"><b>👀 Preview</b><div id="prev">${previewCard()}</div>
+   <div class="card form"><h2>🌗 How I see the hub</h2><p class="note" style="margin:0">Only changes this device.</p>
+    <div class="seg" style="margin:0">${[['','📱 Match my device'],['light','☀️ Light'],['dark','🌙 Dark']].map(([k,l])=>`<button data-mode="${k}" aria-pressed="${(store.get('gh_mode')||'')===k}">${l}</button>`).join('')}</div>${THEMES[look().theme]?.dark?'<p class="note" style="margin:0">This hub uses a dark theme, so it stays dark.</p>':''}</div>
+   <div class="card form"><h2>🔑 Change my PIN</h2>
     <label class="f">Current PIN <input id="cpOld" type="password" inputmode="numeric" autocomplete="current-password"></label>
-    <label class="f">New PIN <span class="muted">(4 to 8 numbers)</span><input id="cpNew" type="password" inputmode="numeric" autocomplete="new-password"></label>
-    <div class="row"><button class="btn alt" id="savePin">Change PIN</button><span class="muted" id="pinMsg"></span></div></div>
-   <div class="card form"><h2>Leave this hub</h2>
-    <p class="muted" style="margin:0">This deletes your page and everything you shared: your letters, photos, comments and reactions, plus the replies and reactions on your posts. It can't be undone. Letters other people wrote to you stay, since they're theirs.</p>
+    <label class="f">New PIN <span class="note">(4 to 8 numbers)</span><input id="cpNew" type="password" inputmode="numeric" autocomplete="new-password"></label>
+    <div class="row"><button class="btn" id="savePin">Change PIN</button><span class="note" id="pinMsg"></span></div></div>
+   <div class="card form"><h2>🚪 Leave this hub</h2>
+    <p class="note" style="margin:0">This deletes your page and everything you shared: your ${esc(W())}s, photos, comments and reactions, plus the replies and reactions on your posts. It can't be undone. ${cap(W())}s other people wrote to you stay, since they're theirs.</p>
     <label class="opt"><input type="checkbox" id="leaveOk"><span>I understand everything I posted will be deleted.</span></label>
-    <div class="row"><button class="btn alt" id="leaveHub" style="border-color:#e0507f;color:#c2185b">Leave and delete my things</button><span class="muted" id="leaveMsg"></span></div></div></aside></div>`}
+    <div class="row"><button class="btn" id="leaveHub" style="border-color:#c2185b;color:#c2185b">Leave and delete my things</button><span class="note" id="leaveMsg"></span></div></div></aside></div>`}
+
+/* ---------- settings ---------- */
 function vSettings(){
   const s=S.set,f=s.f,pend=S.posts.filter(p=>p.status==='pending');
   const reqs=S.members.filter(m=>m.status==='pending'),active=S.members.filter(m=>m.status!=='pending');
-  if(!admin())return `<div class="card" style="max-width:760px"><h2>About this hub</h2><p>This is a <b>${esc(VERSIONS[s.version]?.name)}</b> hub. ${esc(VERSIONS[s.version]?.d)}</p><p class="muted">Everyone in the hub can see every post, including letters addressed to one person.</p><button class="btn alt" data-signout>Sign out</button></div>`;
+  if(!admin())return `<div class="card" style="max-width:760px"><h2>${VERSIONS[s.version]?.e||'💖'} About this hub</h2><p>This is a <b>${esc(VERSIONS[s.version]?.name)}</b> hub. ${esc(VERSIONS[s.version]?.d)}</p><p class="note">Everyone in the hub can see every post, including ${esc(W())}s addressed to one person.</p><button class="btn" data-signout>👋 Sign out</button></div>`;
   const tg=(k,l)=>`<label class="opt"><input type="checkbox" data-f="${k}" ${f[k]?'checked':''}><span><b>${l}</b></span></label>`;
-  const subs=[['people','People'],['look','Look'],['layout','Home & tabs'],['rules','Hub rules']];
-  const subNav=`<div class="seg">${subs.map(([k,l])=>`<button data-sub="${k}" aria-pressed="${S.sub===k}">${l}${k==='people'&&reqs.length?` (${reqs.length})`:''}</button>`).join('')}</div>`;
-  if(S.sub==='look')return subNav+vLook();
-  if(S.sub==='layout')return subNav+vLayout();
-  if(S.sub==='rules')return subNav+`<div class="grid"><div class="stack-v">${rulesCard(s,tg)}</div><aside class="stack-v"><div class="card"><h2>Approval queue</h2>${pend.length?pend.map(postCard).join(''):'<p class="muted">Nothing waiting.</p>'}</div></aside></div>`;
-  return subNav+`<div class="grid"><div class="stack-v">${pinCard()}
-   <div class="card form"><h2>Join requests</h2>
-    ${reqs.length?`<div class="stack-v">${reqs.map(m=>`<div class="stack-v" style="gap:6px;border-bottom:2px dotted var(--line);padding-bottom:10px"><div class="row"><b>${esc(m.name)}</b><span class="muted">${esc(m.note||'')}</span></div>
-      <div class="row"><select data-rrole="${esc(m.id)}" aria-label="Role for ${esc(m.name)}" style="border:2px solid var(--line);border-radius:12px;padding:8px;background:var(--card)"><option value="member">Member</option><option value="grownup">Grown-up</option></select>
-      <button class="btn sm mint" data-okm="${esc(m.id)}">Approve and make PIN</button><button class="btn sm alt" data-rm="${esc(m.id)}">Decline</button></div></div>`).join('')}</div>`:'<p class="muted" style="margin:0">No requests right now. Share the site link and people can tap "Ask to join".</p>'}</div>
-   <div class="card form"><h2>People</h2>
-    <div class="stack-v">${active.map(m=>`<div class="row">${av(m.id)}<b>${esc(m.name)}</b><span class="chip">${esc(m.role)}</span>${m.mustChange?'<span class="chip pend">Has not picked a PIN yet</span>':''}${m.id!==S.me.id?`<span class="row" style="margin-left:auto"><button class="btn sm alt" data-repin="${esc(m.id)}">New PIN</button><button class="btn sm alt" data-rm="${esc(m.id)}">Remove</button></span>`:''}</div>`).join('')}</div>
-    <p class="muted" style="margin:0">"Remove" takes the person out and deletes everything they posted, commented and reacted, the same as if they left.</p>
+  const cta=`<div class="card hl row" style="justify-content:space-between"><div><h2 style="margin:0">✏️ Customize the hub</h2><p style="margin:4px 0 0">Tap anything on the page to change it: theme, font, header, wallpaper, tabs, home cards, your own stickers, or a ready-made pack.</p></div><button class="btn yel" data-customize>✏️ Start customizing</button></div>`;
+  const subNav=`<div class="seg">${[['people','👥 People'+(reqs.length?` (${reqs.length})`:'')],['rules','📋 Hub rules']].map(([k,l])=>`<button data-sub="${k}" aria-pressed="${S.sub===k}">${l}</button>`).join('')}</div>`;
+  if(S.sub==='rules')return cta+'<div style="height:16px"></div>'+subNav+`<div class="grid"><div class="stack-v">${rulesCard(s,tg)}</div><aside class="stack-v"><div class="card"><h2>⏳ Approval queue</h2>${pend.length?pend.map(postCard).join(''):'<p class="note">Nothing waiting.</p>'}</div></aside></div>`;
+  return cta+'<div style="height:16px"></div>'+subNav+`<div class="grid"><div class="stack-v">${pinCard()}
+   <div class="card form"><h2>📨 Join requests</h2>
+    ${reqs.length?`<div class="stack-v">${reqs.map(m=>`<div class="stack-v" style="gap:6px;border-bottom:2px dashed var(--line);padding-bottom:10px"><div class="row"><b>${esc(m.name)}</b><span class="note">${esc(m.note||'')}</span></div>
+      <div class="row"><select class="inp" data-rrole="${esc(m.id)}" aria-label="Role for ${esc(m.name)}"><option value="member">Member</option><option value="grownup">Grown-up</option></select>
+      <button class="btn sm mint" data-okm="${esc(m.id)}">✅ Approve and make PIN</button><button class="btn sm gh" data-rm="${esc(m.id)}">Decline</button></div></div>`).join('')}</div>`:'<p class="note" style="margin:0">No requests right now. Share the site link and people can tap "Ask to join".</p>'}</div>
+   <div class="card form"><h2>👥 People</h2>
+    <div class="stack-v" style="gap:10px">${active.map(m=>`<div class="row">${av(m.id)}<b>${esc(m.name)}</b><span class="chip">${esc(m.role)}</span>${m.mustChange?'<span class="chip pend">Has not picked a PIN yet</span>':''}${m.id!==S.me.id?`<span class="row" style="margin-left:auto;gap:6px"><button class="btn sm gh" data-repin="${esc(m.id)}">🔑 New PIN</button><button class="btn sm gh" data-rm="${esc(m.id)}">Remove</button></span>`:''}</div>`).join('')}</div>
+    <p class="note" style="margin:0">"Remove" takes the person out and deletes everything they posted, commented and reacted, the same as if they left.</p>
     <div class="row"><label class="f" style="flex:1">Add someone yourself <input id="nName" maxlength="30" placeholder="Name"></label>
      <label class="f">Role <select id="nRole"><option value="member">Member</option><option value="grownup">Grown-up</option><option value="owner">Owner</option></select></label></div>
-    <div class="row"><button class="btn mint" id="addMem">Add and make PIN</button><span class="muted" id="memMsg"></span></div>
-    <p class="muted" style="margin:0">"New PIN" signs that person out and gives them a one-time PIN, for when someone forgets theirs.</p></div>
-
+    <div class="row"><button class="btn mint" id="addMem">＋ Add and make PIN</button><span class="note" id="memMsg"></span></div>
+    <p class="note" style="margin:0">"New PIN" signs that person out and gives them a one-time PIN, for when someone forgets theirs.</p></div>
    </div><aside class="stack-v">
-   <div class="card"><h2>Approval queue</h2>${pend.length?pend.map(postCard).join(''):'<p class="muted">Nothing waiting.</p>'}</div>
-   <div class="card"><h2>Good to know</h2><p class="muted" style="margin:0">Everyone signed in can see every post. Photos are saved to your "Girls Hub Photos" Drive folder and shared by link only, so anyone with a photo's link could open it.</p><div class="row" style="margin-top:12px"><button class="btn alt sm" data-signout>Sign out</button></div></div>
+   <div class="card"><h2>⏳ Approval queue</h2>${pend.length?pend.map(postCard).join(''):'<p class="note">Nothing waiting.</p>'}</div>
+   <div class="card"><h2>ℹ️ Good to know</h2><p class="note" style="margin:0">Everyone signed in can see every post. Photos are saved to your "Girls Hub Photos" Drive folder and shared by link only, so anyone with a photo's link could open it.</p><div class="row" style="margin-top:12px"><button class="btn sm" data-signout>👋 Sign out</button></div></div>
   </aside></div>`}
-
 function rulesCard(s,tg){return `<div class="card form">
-   <h2>Hub settings</h2>
+   <h2>📋 Hub rules</h2>
    <label class="f">Hub name <input id="sTitle" maxlength="40" value="${esc(s.title)}"></label>
    <label class="f">Tagline <input id="sTag" maxlength="80" value="${esc(s.tagline)}"></label>
-   <div class="stack-v"><b>Version</b>${Object.entries(VERSIONS).map(([k,v])=>`<label class="opt"><input type="radio" name="ver" value="${k}" ${s.version===k?'checked':''}><span><b>${v.name}</b><br><span class="muted">${v.d}</span></span></label>`).join('')}</div>
-   <div class="stack-v"><b>Sections</b>${tg('letters','Letters')}${tg('photos','Photos')}${tg('pages','Member pages')}${tg('comments','Comments')}${tg('reactions','Reactions')}${tg('toOne','Letters addressed to one person')}</div>
-   <label class="f">Join code <span class="muted">(optional; people need it to ask to join. Leave blank so anyone with the link can ask.)</span><input id="sCode" maxlength="20" value="${esc(s.joinCode||'')}"></label>
-   <label class="opt"><input type="checkbox" id="sAppr" ${s.approval?'checked':''}><span><b>Approve posts before others see them</b><br><span class="muted">Owners and grown-ups approve. Turned on by the Kids version.</span></span></label>
-   <div class="row"><button class="btn" id="saveSet">Save settings</button><span class="muted" id="setMsg"></span></div></div>`}
-function lookSaveBar(){return `<div class="card row savebar" style="position:sticky;bottom:12px;z-index:2;justify-content:space-between"><span class="muted">Changes show right away. Save so everyone sees them.</span><span class="row"><button class="btn alt" id="undoLook">Undo changes</button><button class="btn" id="saveLook">Save for everyone</button></span></div>`}
-function picRow(key,label,help){const L=look();return `<div class="row"><label class="f" style="flex:1">${label} <span class="muted">${help}</span><input type="file" accept="image/*" data-lookpic="${key}"></label>${L[key]?`<button class="btn sm alt" type="button" data-nopic="${key}">Remove picture</button>`:''}</div>`}
-function vLook(){if(!draftLook)draftLook=fillLook(S.set.look);const L=draftLook,T=THEMES[L.theme]||THEMES.bubblegum;
-  return `<div class="stack-v" style="max-width:900px">
-   <div class="card form"><h2>Theme</h2><div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button data-theme-pick="${k}" aria-pressed="${L.theme===k}"><span class="sw"><i style="background:${t.acc}"></i><i style="background:${t.bg}"></i><i style="background:${t.mint}"></i><i style="background:${t.ink}"></i></span><b>${t.name}</b></button>`).join('')}</div>
-    <div class="colors">
-     <label><input type="color" data-lookcol="acc" value="${hexOk(L.acc)?L.acc:T.acc}"> Main colour</label>
-     <label><input type="color" data-lookcol="bg" value="${hexOk(L.bg)?L.bg:T.bg}"> Background</label>
-     <label><input type="color" data-lookcol="ink" value="${hexOk(L.ink)?L.ink:T.ink}"> Text</label>
-     <label><input type="color" data-lookcol="hink" value="${hexOk(L.hink)?L.hink:'#ffffff'}"> Header text</label></div>
-    <div><button class="btn sm alt" id="resetCols">Use the theme's colours</button></div></div>
-   <div class="card form"><h2>Font</h2><div class="pick fonts">${Object.entries(FONTS).map(([k,f])=>`<button data-font-pick="${k}" aria-pressed="${L.font===k}" style="font-family:'${f.h}'">Aa<small>${f.n}</small></button>`).join('')}</div></div>
-   <div class="card form"><h2>Header and logo</h2>
-    <div><b>Header pattern</b><div class="pick" style="margin-top:6px">${PATTERNS.map(p=>`<button data-head-pick="${p}" aria-pressed="${!L.headerPhoto&&L.header===p}" aria-label="${p} header"><span class="pat" style="background-color:var(--acc);${pattern(p)}"></span></button>`).join('')}</div></div>
-    ${picRow('headerPhoto','Header picture','(covers the pattern)')}
-    <label class="f">Logo <span class="muted">(an emoji or a few letters, shown before the hub name)</span><input id="lkLogo" maxlength="6" value="${esc(L.logo)}" placeholder="🌸"></label>
-    ${picRow('logoPhoto','Logo picture','(used instead of the emoji)')}</div>
-   <div class="card form"><h2>Wallpaper</h2><div class="pick">${PATTERNS.map(p=>`<button data-wall-pick="${p}" aria-pressed="${!L.wallPhoto&&L.wall===p}" aria-label="${p} wallpaper"><span class="pat" style="background-color:var(--bg);border:1px solid var(--line);${pattern(p,hexOk(L.acc)?L.acc:T.acc,.3)}"></span></button>`).join('')}</div>
-    ${picRow('wallPhoto','Wallpaper picture','(faded behind everything)')}</div>
-   <div class="card form"><h2>Reactions</h2><p class="muted" style="margin:0">Pick up to 6 stickers people can react with.</p><div class="pick">${STICKERS.map(x=>`<button data-react-pick="${x}" aria-pressed="${L.reacts.includes(x)}" aria-label="${x}"><svg aria-hidden="true"><use href="#${x}"/></svg></button>`).join('')}</div></div>
-   ${lookSaveBar()}</div>`}
-function vLayout(){if(!draftLook)draftLook=fillLook(S.set.look);const L=draftLook;
-  return `<div class="stack-v" style="max-width:900px">
-   <div class="card form"><h2>Tabs</h2><p class="muted" style="margin:0">Rename tabs and put them in your order. Turn Letters, Photos and Pages on or off in Hub rules.</p>
-    <div class="olist">${L.tabs.map((t,i)=>`<div class="orow"><input type="text" data-tablabel="${i}" maxlength="20" value="${esc(t.label)}" aria-label="Name for the ${t.k} tab">${tabOn(t.k)?'':'<span class="chip">Off</span>'}<button class="mv" data-tabmv="${i}" data-d="-1" aria-label="Move up">↑</button><button class="mv" data-tabmv="${i}" data-d="1" aria-label="Move down">↓</button></div>`).join('')}</div>
-    <label class="f">What to call a letter <input id="lkWord" maxlength="20" value="${esc(L.word)}" placeholder="letter, note, journal entry, postcard…"></label></div>
-   <div class="card form"><h2>Home page</h2><p class="muted" style="margin:0">Pick the cards, where they go, and their order.</p>
-    <div class="olist">${L.home.map((c,i)=>`<div class="orow"><label style="display:flex;gap:8px;align-items:center;flex:1;font-weight:700"><input type="checkbox" data-homeshow="${i}" ${c.show?'checked':''} style="width:20px;height:20px;accent-color:var(--acc)">${HOMECARDS[c.k]}</label><select data-homeside="${i}" aria-label="Where ${HOMECARDS[c.k]} goes"><option value="main" ${c.side?'':'selected'}>Main column</option><option value="side" ${c.side?'selected':''}>Side column</option></select><button class="mv" data-homemv="${i}" data-d="-1" aria-label="Move up">↑</button><button class="mv" data-homemv="${i}" data-d="1" aria-label="Move down">↓</button></div>`).join('')}</div></div>
-   <div class="card form"><h2>Card contents</h2>
-    <label class="f">Announcement <textarea id="lkAnn" maxlength="500" placeholder="Sleepover at Maya's on Friday!">${esc(L.announce)}</textarea></label>
-    <div class="row"><label class="f" style="flex:2">Countdown to <input id="lkCdName" maxlength="40" value="${esc(L.countdown.name)}" placeholder="Summer break"></label><label class="f" style="flex:1">Date <input id="lkCdDate" type="date" value="${esc(L.countdown.date)}"></label></div>
-    <label class="f">Journal prompts <span class="muted">(one per line; a new one shows each day, and "Need an idea?" picks one)</span><textarea id="lkPrompts" style="min-height:180px">${esc(L.prompts.join('\n'))}</textarea></label></div>
-   ${lookSaveBar()}</div>`}
+   <div class="stack-v" style="gap:8px"><b>Version</b>${Object.entries(VERSIONS).map(([k,v])=>`<label class="opt"><input type="radio" name="ver" value="${k}" ${s.version===k?'checked':''}><span><b>${v.e} ${v.name}</b><br><span class="note">${v.d}</span></span></label>`).join('')}</div>
+   <div class="stack-v" style="gap:8px"><b>Sections</b>${tg('letters','💌 Letters')}${tg('photos','📸 Photos')}${tg('pages','🎀 Member pages')}${tg('comments','💬 Comments')}${tg('reactions','💖 Reactions')}${tg('toOne','📮 Letters addressed to one person')}</div>
+   <label class="f">🔐 Join code <span class="note">(optional; people need it to ask to join. Leave blank so anyone with the link can ask.)</span><input id="sCode" maxlength="20" value="${esc(s.joinCode||'')}"></label>
+   <label class="opt"><input type="checkbox" id="sAppr" ${s.approval?'checked':''}><span><b>✅ Approve posts before others see them</b><br><span class="note">Owners and grown-ups approve. Turned on by the Kids version.</span></span></label>
+   <div class="row"><button class="btn pri" id="saveSet">💾 Save rules</button><span class="note" id="setMsg"></span></div></div>`}
 const siteLink=()=>location.origin+location.pathname;
 function pinMsg(p){return `Hi ${p.name}! You're in ${S.set.title}. Sign in at ${siteLink()} with your name (${p.name}) and this one-time PIN: ${p.pin}. Then you'll pick your own PIN.`}
 function pinCard(){const p=S.pinFor;if(!p)return'';
-  return `<div class="card form" style="border:3px solid var(--mint)"><h2>PIN for ${esc(p.name)}: <span style="letter-spacing:.15em">${esc(p.pin)}</span></h2>
-   <p class="muted" style="margin:0">Send this to them now. It only works once: they pick their own PIN when they sign in.</p>
-   <textarea id="pinText" readonly style="border:2px solid var(--line);border-radius:14px;padding:10px;min-height:90px;background:var(--card);font-size:16px">${esc(pinMsg(p))}</textarea>
-   <div class="row"><button class="btn" id="copyPin">Copy message</button><button class="btn alt" id="donePin">Done</button><span class="muted" id="copyMsg"></span></div></div>`}
+  return `<div class="card form hl"><h2>🔑 PIN for ${esc(p.name)}: <span style="letter-spacing:.15em">${esc(p.pin)}</span></h2>
+   <p style="margin:0">Send this to them now. It only works once: they pick their own PIN when they sign in.</p>
+   <textarea id="pinText" class="inp" readonly style="min-height:90px">${esc(pinMsg(p))}</textarea>
+   <div class="row"><button class="btn pri" id="copyPin">📋 Copy message</button><button class="btn" id="donePin">✓ Done</button><span class="note" id="copyMsg"></span></div></div>`}
+
+/* ---------- ✏️ Customize panel ---------- */
+const dirty=()=>S.edit&&(JSON.stringify(draftLook)!==JSON.stringify(fillLook(S.set.look))||draftRules.title!==S.set.title||draftRules.tagline!==S.set.tagline||draftRules.version!==S.set.version);
+function picRow(key,label){const L=draftLook;return `<div class="row"><label class="f" style="flex:1">${label}<input type="file" accept="image/*" data-lookpic="${key}"></label>${L[key]?`<button class="btn sm gh" type="button" data-nopic="${key}">✕ Remove</button>`:''}</div>`}
+function pLook(){const L=draftLook,T=THEMES[L.theme];return `
+  <div class="pgrp"><div class="row" style="justify-content:space-between"><h3>🎨 Theme</h3><button class="btn sm yel" data-surprise>🎲 Surprise me</button></div>
+   <div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button data-theme-pick="${k}" aria-pressed="${L.theme===k}"><span class="sw"><i style="background:${t.acc}"></i><i style="background:${t.bg1}"></i><i style="background:${t.mint}"></i><i style="background:${t.ink}"></i></span><b>${t.dark?'🌙 ':''}${t.name}</b></button>`).join('')}</div>
+   <div class="colors" style="margin-top:10px">
+    <label><input type="color" data-lookcol="acc" value="${hexOk(L.acc)?L.acc:T.acc}"> Main colour</label>
+    <label><input type="color" data-lookcol="bg" value="${hexOk(L.bg)?L.bg:T.bg1}"> Background</label>
+    <label><input type="color" data-lookcol="ink" value="${hexOk(L.ink)?L.ink:T.ink}"> Text and outlines</label>
+    <label><input type="color" data-lookcol="hink" value="${hexOk(L.hink)?L.hink:'#ffffff'}"> Header text</label></div>
+   <button class="btn sm gh" id="resetCols" style="margin-top:8px">↺ Use the theme's colours</button></div>
+  <div class="pgrp"><h3>🔤 Font</h3><div class="pick fonts">${Object.entries(FONTS).map(([k,f])=>`<button data-font-pick="${k}" aria-pressed="${L.font===k}" style="font-family:'${f.h}'">Aa<small>${f.n}</small></button>`).join('')}</div></div>
+  <div class="pgrp"><h3>🖼️ Header</h3><div class="pick">${PATTERNS.map(p=>`<button data-head-pick="${p}" aria-pressed="${!L.headerPhoto&&L.header===p}" aria-label="${p} header"><span class="pat" style="background-color:${hexOk(L.acc)?L.acc:T.acc};${pattern(p)}"></span></button>`).join('')}</div>
+   ${picRow('headerPhoto','Or use a picture')}</div>
+  <div class="pgrp"><h3>⭐ Logo</h3><label class="f">An emoji or a few letters before the hub name<input id="lkLogo" maxlength="6" value="${esc(L.logo)}" placeholder="🌸"></label>${picRow('logoPhoto','Or use a picture')}</div>
+  <div class="pgrp"><h3>🧱 Wallpaper</h3><div class="pick">${PATTERNS.map(p=>`<button data-wall-pick="${p}" aria-pressed="${!L.wallPhoto&&L.wall===p}" aria-label="${p} wallpaper"><span class="pat" style="background-color:${T.bg1};${pattern(p,hexOk(L.acc)?L.acc:T.acc,.3)}"></span></button>`).join('')}</div>${picRow('wallPhoto','Or a faded picture')}</div>
+  <div class="pgrp"><h3>💖 Reactions</h3><p class="note" style="margin:0 0 6px">Pick up to 6 stickers people can react with.</p><div class="pick">${allStickers(L).map(x=>`<button data-react-pick="${esc(x)}" aria-pressed="${L.reacts.includes(x)}" aria-label="${esc(stName(x))}">${stk(x,30,L)}</button>`).join('')}</div></div>`}
+function pLayout(){const L=draftLook,R=draftRules;return `
+  <div class="pgrp"><h3>🏷️ Name and tagline</h3><p class="note" style="margin:0 0 6px">Or tap them right on the cover.</p>
+   <label class="f">Hub name<input id="lkTitle" maxlength="40" value="${esc(R.title)}"></label><label class="f" style="margin-top:8px">Tagline<input id="lkTag" maxlength="80" value="${esc(R.tagline)}"></label></div>
+  <div class="pgrp"><h3>📑 Tabs</h3><p class="note" style="margin:0 0 6px">Emoji, name and order. Turn Letters, Photos and Pages on or off in Hub rules.</p>
+   <div class="olist">${L.tabs.map((t,i)=>`<div class="orow"><input type="text" class="emo" data-tabemo="${i}" maxlength="4" value="${esc(t.emoji||'')}" aria-label="Emoji for the ${t.k} tab"><div class="grow"><input type="text" data-tablabel="${i}" maxlength="20" value="${esc(t.label)}" aria-label="Name for the ${t.k} tab">${tabOn(t.k)?'':'<span class="note">Off in Hub rules</span>'}</div><button class="mv" data-tabmv="${i}" data-d="-1" aria-label="Move up">↑</button><button class="mv" data-tabmv="${i}" data-d="1" aria-label="Move down">↓</button></div>`).join('')}</div>
+   <label class="f" style="margin-top:10px">✉️ What to call a letter<input id="lkWord" maxlength="20" value="${esc(L.word)}" placeholder="letter, note, journal entry, postcard…"></label></div>
+  <div class="pgrp"><h3>🏠 Home cards</h3><p class="note" style="margin:0 0 6px">Or use the yellow bars on each card.</p>
+   <div class="olist">${L.home.map((c,i)=>`<div class="orow"><label class="grow" style="display:flex;gap:8px;align-items:center;font-weight:900"><input type="checkbox" data-homeshow="${i}" ${c.show?'checked':''} style="width:20px;height:20px;accent-color:var(--acc)">${HOMECARDS[c.k][0]} ${HOMECARDS[c.k][1]}</label><select class="inp" data-homeside="${i}" style="min-height:38px;padding:4px" aria-label="Where ${HOMECARDS[c.k][1]} goes"><option value="main" ${c.side?'':'selected'}>Main</option><option value="side" ${c.side?'selected':''}>Side</option></select><button class="mv" data-homemv="${i}" data-d="-1" aria-label="Move up">↑</button><button class="mv" data-homemv="${i}" data-d="1" aria-label="Move down">↓</button></div>`).join('')}</div></div>
+  <div class="pgrp"><h3>💡 Journal prompts</h3><label class="f">One per line. A new one shows each day, and "Need an idea?" picks one.<textarea id="lkPrompts" style="min-height:170px">${esc(L.prompts.join('\n'))}</textarea></label></div>`}
+function pStickers(){const L=draftLook;return `
+  <div class="pgrp"><h3>🖼️ My stickers</h3><p style="margin:0 0 8px">Turn your own pictures into stickers, like a theme in Visuals Studio. They show up everywhere stickers do: on pages, on ${esc(W())}s and as reactions. Pictures with see-through backgrounds (PNG) look best.</p>
+   <div class="row"><input class="inp" id="stName" maxlength="24" placeholder="Name, like Our dog" style="flex:1"><label class="btn pri" style="cursor:pointer">＋ Add a picture<input type="file" accept="image/*" id="stFile" hidden></label></div></div>
+  <div class="pgrp"><h3>⭐ Yours (${L.stickers.length})</h3>${L.stickers.length?`<div class="olist">${L.stickers.map((x,i)=>`<div class="orow">${stk(x.key,44,L)}<div class="grow"><input type="text" data-stname="${i}" maxlength="24" value="${esc(x.name||'')}" aria-label="Sticker name"></div><button class="mv" data-strm="${i}" aria-label="Remove sticker">🗑️</button></div>`).join('')}</div><p class="note" style="margin:8px 0 0">Removing a sticker takes it off reactions. Pages and posts that used it just stop showing it.</p>`:'<p class="note" style="margin:0">None yet.</p>'}</div>
+  <div class="pgrp"><h3>✨ Built in (${STICKERS.length})</h3><div class="pick">${STICKERS.map(x=>`<span class="chip" style="padding:4px">${stk(x,30)}</span>`).join('')}</div></div>`}
+function pPacks(){const L=draftLook;return `
+  <div class="pgrp"><h3>📦 Ready-made packs</h3><p style="margin:0">A pack changes the colours, font, patterns, tab names, what letters are called, reactions and prompts all at once. Your stickers, logo and cards stay. Nothing is saved until you tap Save.</p></div>
+  <div class="packs">${Object.entries(PACKS).map(([k,p])=>`<div class="pack" data-on="${L.pack===k}"><div class="row"><span class="e" aria-hidden="true">${p.e}</span><div class="grow" style="flex:1"><b style="font-size:17px">${esc(p.n)}</b><br><span class="note" style="${L.pack===k?'color:#5d4a00':''}">${esc(p.d)}${p.version?` Sets the ${VERSIONS[p.version].name} version.`:''}</span></div></div><div class="row"><span class="pick">${(p.look.reacts||[]).map(x=>stk(x,24)).join('')}</span><button class="btn sm ${L.pack===k?'':'pri'}" data-pack="${k}" style="margin-left:auto">${L.pack===k?'✓ In use':'Use this pack'}</button></div></div>`).join('')}</div>
+  <div class="pgrp"><button class="btn yel" data-surprise style="width:100%">🎲 Surprise me</button></div>`}
+function renderPanel(){const P=$('#panel');if(!S.edit){P.classList.add('hide');return}
+  P.classList.remove('hide');
+  const tabsP=[['look','🎨 Look'],['layout','🧩 Layout'],['stickers','🖼️ Stickers'],['packs','📦 Packs']];
+  const keepScroll=P.querySelector('.pbody')?.scrollTop||0,sameTab=P.dataset.t===S.ptab;
+  P.dataset.t=S.ptab;
+  P.innerHTML=`<div class="panel-h"><h2>✏️ Customize</h2><button class="btn sm" data-editdone>✕ Close</button></div>
+   <div class="ptabs" role="tablist">${tabsP.map(([k,l])=>`<button role="tab" data-ptab="${k}" aria-selected="${S.ptab===k}">${l}</button>`).join('')}</div>
+   <div class="pbody">${{look:pLook,layout:pLayout,stickers:pStickers,packs:pPacks}[S.ptab]()}</div>
+   <div class="pfoot"><p class="note">${dirty()?'✏️ You have changes. Only you can see them until you save.':'Everything is saved. Tap anything on the page to change it.'}</p><button class="btn" id="undoLook" ${dirty()?'':'disabled'}>↺ Undo</button><button class="btn pri" id="saveLook" ${dirty()?'':'disabled'} style="flex:1">💾 Save for everyone</button></div>`;
+  if(sameTab)P.querySelector('.pbody').scrollTop=keepScroll}
+function startEdit(){S.edit=true;draftLook=fillLook(S.set.look);draftRules={title:S.set.title,tagline:S.set.tagline,version:S.set.version};if(!['home','letters','pages'].includes(S.tab))S.tab='home';render();scrollTo(0,0)}
+function endEdit(){S.edit=false;draftLook=null;draftRules=null;render()}
+function applyPack(k){const p=PACKS[k],L=draftLook;Object.assign(L,{theme:p.look.theme,font:p.look.font,header:p.look.header,wall:p.look.wall,acc:'',bg:'',ink:'',hink:'',headerPhoto:'',wallPhoto:'',pack:k});
+  if(p.look.word)L.word=p.look.word;if(p.look.reacts)L.reacts=[...p.look.reacts];if(p.look.prompts)L.prompts=[...p.look.prompts];
+  if(p.look.tabs)L.tabs=L.tabs.map(t=>p.look.tabs[t.k]?{...t,emoji:p.look.tabs[t.k][0],label:p.look.tabs[t.k][1]}:t);
+  if(p.version)draftRules.version=p.version}
+function surprise(){const L=draftLook,pick=a=>a[Math.floor(Math.random()*a.length)];
+  Object.assign(L,{theme:pick(Object.keys(THEMES).filter(k=>k!==L.theme)),font:pick(Object.keys(FONTS)),header:pick(PATTERNS.filter(p=>p!=='plain')),wall:pick(['plain','dots','hearts','stars','flowers','waves']),acc:'',bg:'',ink:'',hink:'',headerPhoto:'',wallPhoto:'',pack:''});
+  const st=[...STICKERS].sort(()=>Math.random()-.5);L.reacts=st.slice(0,4)}
+
+/* ---------- render ---------- */
 function render(){
-  $('#hubTitleText').textContent=S.set.title||'Girls Hub';applyLook();$('#hubTag').textContent=S.set.tagline||'';document.title=S.set.title||'Girls Hub';
+  const R=rules(),L=look();
+  const tt=$('#hubTitleText'),tg=$('#hubTag');
+  if(document.activeElement!==tt)tt.textContent=R.title||'Girls Hub';
+  if(document.activeElement!==tg)tg.textContent=R.tagline||'';
+  tt.contentEditable=tg.contentEditable=S.edit?'plaintext-only':'false';
+  if(S.edit){tt.setAttribute('aria-label','Hub name (tap to change)');tg.setAttribute('aria-label','Tagline (tap to change)')}
+  document.title=R.title||'Girls Hub';applyLook();
+  document.body.classList.toggle('edon',S.edit);
+  $('#editBtn').classList.toggle('hide',!admin()||S.edit);
   $('#meName').textContent=S.me.name||name(S.me.id);const a=document.createElement('span');a.innerHTML=av(S.me.id);a.firstChild.id='meAv';$('#meAv').replaceWith(a.firstChild);
   tabs();
   $('#view').innerHTML=({home:vHome,letters:vLetters,photos:vPhotos,pages:vPages,mine:vMine,settings:vSettings}[S.tab])();
-  if(S.demo)note('Sample hub. Connect your Apps Script to start your real one.',true);
+  renderPanel();
+  if(S.demo&&!S.edit)note('👀 Sample hub. Connect your Apps Script to start your real one.',true);
 }
 
-/* ---------- photos ---------- */
-async function shrink(file,max=1600){const img=await createImageBitmap(file);const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}
+/* ---------- pictures ---------- */
+async function shrink(file,max=1600,png){const img=await createImageBitmap(file);const k=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.85)}
+async function uploadPic(data,what){if(S.demo)return data;const j=await api('upload',{photo:data,what:what||''});return j.photoId}
 
 /* ---------- composer ---------- */
 function compose(kind,prompt){
-  const canTo=kind==='letter'&&S.set.f.toOne&&VERSIONS[S.set.version]?.letters!==false;
-  $('#composer').innerHTML=`<h2>${kind==='photo'?'Post a photo':'Write a '+esc(W())}</h2>
+  const canTo=kind==='letter'&&S.set.f.toOne&&VERSIONS[rules().version]?.letters!==false;
+  $('#composer').innerHTML=`<h2>${kind==='photo'?'📸 Post a photo':'💌 Write a '+esc(W())}</h2>
    ${canTo?`<label class="f">To <select id="cTo"><option value="all">Everyone</option>${people().filter(m=>m.id!==S.me.id).map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')}</select></label>`:''}
    ${kind==='photo'?`<label class="f">Photo <input id="cImg" type="file" accept="image/*" required></label>`:''}
    <label class="f">${kind==='photo'?'Caption title':'Title'} <input id="cTitle" maxlength="80" value="${esc(prompt||'')}"></label>
    <label class="f">${kind==='photo'?'Caption':'Your '+esc(W())} <textarea id="cText" maxlength="4000" ${kind==='letter'?'required':''}></textarea></label>
-   ${kind==='letter'&&look().prompts.length?'<div><button class="btn sm alt" type="button" id="cIdea">Need an idea?</button></div>':''}
+   ${kind==='letter'&&look().prompts.length?'<div><button class="btn sm yel" type="button" id="cIdea">💡 Need an idea?</button></div>':''}
    ${kind==='letter'?`<div><b>Paper</b><div class="seg" style="margin:6px 0 0">${PAPERS.map(([k,l],i)=>`<button type="button" data-paper="${k}" aria-pressed="${i===0}">${l}</button>`).join('')}</div></div>`:''}
-   <div><b>Stickers</b> <span class="muted">(up to 3)</span><div class="pick" style="margin-top:6px">${STICKERS.map(x=>`<button type="button" data-cstk="${x}" aria-pressed="false" aria-label="${x} sticker"><svg aria-hidden="true"><use href="#${x}"/></svg></button>`).join('')}</div></div>
-   ${S.set.approval&&!admin()?'<p class="muted" style="margin:0">A grown-up will approve this before others see it.</p>':''}
-   <div class="row"><button class="btn" value="ok" id="cGo">Post</button><button class="btn alt" value="cancel" formnovalidate>Cancel</button><span class="muted" id="cMsg"></span></div>`;
+   <div><b>Stickers</b> <span class="note">(up to 3)</span><div class="pick" style="margin-top:6px">${allStickers().map(x=>`<button type="button" data-cstk="${esc(x)}" aria-pressed="false" aria-label="${esc(stName(x))} sticker">${stk(x,30)}</button>`).join('')}</div></div>
+   ${S.set.approval&&!admin()?'<p class="note" style="margin:0">A grown-up will approve this before others see it.</p>':''}
+   <div class="row"><button class="btn pri" value="ok" id="cGo">📤 Post</button><button class="btn" value="cancel" formnovalidate>Cancel</button><span class="note" id="cMsg"></span></div>`;
   $('#composer').dataset.kind=kind;$('#dlg').showModal()}
 $('#composer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.paper){e.preventDefault();b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));}
-  if(b.dataset.cstk){e.preventDefault();const on=b.getAttribute('aria-pressed')==='true',n=document.querySelectorAll('#composer [data-cstk][aria-pressed=true]').length;if(on||n<3)b.setAttribute('aria-pressed',!on)}
+  if(b.dataset.paper){e.preventDefault();b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+  if(b.dataset.cstk){e.preventDefault();const on=b.getAttribute('aria-pressed')==='true',n=$$('#composer [data-cstk][aria-pressed=true]').length;if(on||n<3)b.setAttribute('aria-pressed',!on)}
   if(b.id==='cIdea'){e.preventDefault();const ps=look().prompts.filter(x=>x.trim());if(ps.length)$('#cTitle').value=ps[Math.floor(Math.random()*ps.length)]}});
 $('#composer').addEventListener('submit',async e=>{
   if(e.submitter?.value!=='ok')return;e.preventDefault();
   const kind=$('#composer').dataset.kind,btn=$('#cGo');btn.disabled=true;$('#cMsg').textContent='Posting…';
   try{const file=$('#cImg')?.files?.[0];const photo=file?await shrink(file):'';
-    const paper=$('#composer [data-paper][aria-pressed=true]')?.dataset.paper||'';const stickers=[...document.querySelectorAll('#composer [data-cstk][aria-pressed=true]')].map(b=>b.dataset.cstk);
+    const paper=$('#composer [data-paper][aria-pressed=true]')?.dataset.paper||'';const stickers=$$('#composer [data-cstk][aria-pressed=true]').map(b=>b.dataset.cstk);
     const d={kind,to:$('#cTo')?.value||'all',title:$('#cTitle').value.trim(),text:$('#cText').value.trim(),photo,paper,stickers};
     await act('post',d,()=>S.posts.unshift({id:'d'+Date.now(),uid:S.me.id,kind,to:d.to,title:d.title,text:d.text,img:photo,paper,stickers,ts:Date.now(),status:S.set.approval&&!admin()?'pending':'live'}));
     $('#dlg').close();if(kind==='photo'&&S.set.f.photos){S.tab='photos';render()}}
   catch(err){$('#cMsg').textContent='Could not post: '+err.message}finally{btn.disabled=false}});
 
-/* ---------- events ---------- */
-document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||t.closest('#gate'))return;
-  if(t.dataset.tab){S.tab=t.dataset.tab;S.open=null;draft=null;draftPic=null;draftBanner=null;draftLook=null;render();scrollTo(0,0);return}
-  if(t.dataset.sub){S.sub=t.dataset.sub;if(S.sub!=='look'&&S.sub!=='layout')draftLook=null;render();return}
+/* ---------- clicks ---------- */
+$('#editBtn').addEventListener('click',startEdit);
+document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||t.closest('#gate')||t.closest('#composer'))return;
+  if(t.dataset.tab){S.tab=t.dataset.tab;S.open=null;draft=null;draftPic=null;draftBanner=null;render();scrollTo(0,0);return}
+  if(t.dataset.sub){S.sub=t.dataset.sub;render();return}
+  if('customize' in t.dataset){startEdit();return}
   if(t.dataset.mode!==undefined){store.set('gh_mode',t.dataset.mode);render();return}
-  if(t.dataset.pfont!==undefined){draft.font=t.dataset.pfont;render();return}
-  if(t.id==='noBan'){draft.noBanner=true;draftBanner=null;render();return}
-  if(draftLook){const L=draftLook;let hit=true;
-    if(t.dataset.themePick){L.theme=t.dataset.themePick;L.acc=L.bg=L.ink=''}
+  if(t.dataset.go){S.tab=t.dataset.go;render();return}
+  if(t.dataset.new){compose(t.dataset.new,t.dataset.prompt?todaysPrompt():'');return}
+  if(t.dataset.filter){S.filter=t.dataset.filter;render();return}
+  if(t.dataset.person!==undefined){if(S.set.f.pages)S.tab='pages';S.open=t.dataset.person;render();scrollTo(0,0);return}
+  if('back' in t.dataset){S.open=null;render();return}
+  if(draft){if(t.dataset.color){draft.color=t.dataset.color;render();return}
+    if(t.dataset.pat){draft.pattern=t.dataset.pat;render();return}
+    if(t.dataset.pfont!==undefined){draft.font=t.dataset.pfont;render();return}
+    if(t.dataset.stk){const s=t.dataset.stk,a=draft.stickers;draft.stickers=a.includes(s)?a.filter(x=>x!==s):a.length<6?[...a,s]:a;render();return}
+    if(t.id==='noBan'){draft.noBanner=true;draftBanner=null;render();return}}
+  if('signout' in t.dataset){TOKEN='';store.set('gh_token','');gate('login');return}
+  if('print' in t.dataset){const art=t.closest('.post');art.classList.add('printing');const off=()=>{art.classList.remove('printing');removeEventListener('afterprint',off)};addEventListener('afterprint',off);print();return}
+  /* ✏️ Customize */
+  if(S.edit){const L=draftLook;let hit=true;
+    if(t.dataset.ptab)S.ptab=t.dataset.ptab;
+    else if('editdone' in t.dataset){if(dirty()&&!t.dataset.sure){t.dataset.sure=1;t.textContent='Close without saving?';return}endEdit();return}
+    else if(t.dataset.themePick){L.theme=t.dataset.themePick;L.acc=L.bg=L.ink='';L.pack=''}
     else if(t.dataset.fontPick)L.font=t.dataset.fontPick;
     else if(t.dataset.headPick){L.header=t.dataset.headPick;L.headerPhoto=''}
     else if(t.dataset.wallPick){L.wall=t.dataset.wallPick;L.wallPhoto=''}
@@ -554,40 +678,37 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     else if(t.dataset.nopic)L[t.dataset.nopic]='';
     else if(t.id==='resetCols'){L.acc=L.bg=L.ink=L.hink=''}
     else if(t.dataset.tabmv!==undefined||t.dataset.homemv!==undefined){const arr=t.dataset.tabmv!==undefined?L.tabs:L.home,i=+(t.dataset.tabmv??t.dataset.homemv),j=i+(+t.dataset.d);if(j>=0&&j<arr.length)[arr[i],arr[j]]=[arr[j],arr[i]]}
-    else if(t.id==='undoLook')draftLook=null;
+    else if(t.dataset.hcmv){const col=L.home.find(c=>c.k===t.dataset.hcmv).side,same=L.home.filter(c=>c.side===col),i=same.findIndex(c=>c.k===t.dataset.hcmv),j=i+(+t.dataset.d);if(j>=0&&j<same.length){const a=L.home.indexOf(same[i]),b=L.home.indexOf(same[j]);[L.home[a],L.home[b]]=[L.home[b],L.home[a]]}}
+    else if(t.dataset.hcside){const c=L.home.find(c=>c.k===t.dataset.hcside);c.side=!c.side}
+    else if(t.dataset.hcshow){const c=L.home.find(c=>c.k===t.dataset.hcshow);c.show=!c.show}
+    else if(t.dataset.pack)applyPack(t.dataset.pack);
+    else if('surprise' in t.dataset)surprise();
+    else if(t.dataset.strm!==undefined){const x=L.stickers.splice(+t.dataset.strm,1)[0];L.reacts=L.reacts.filter(r=>r!==x.key);if(!L.reacts.length)L.reacts=['heart']}
+    else if(t.id==='undoLook'){draftLook=fillLook(S.set.look);draftRules={title:S.set.title,tagline:S.set.tagline,version:S.set.version}}
+    else if(t.id==='saveLook'){const n=clone(S.set);n.look=draftLook;n.title=(draftRules.title||'').trim()||'Girls Hub';n.tagline=(draftRules.tagline||'').trim();
+      if(draftRules.version!==S.set.version){n.version=draftRules.version;n.approval=VERSIONS[n.version].approval;n.f.toOne=VERSIONS[n.version].letters}
+      t.disabled=true;t.textContent='Saving…';
+      try{await act('settings',n,()=>{S.set=n});draftLook=fillLook(S.set.look);draftRules={title:S.set.title,tagline:S.set.tagline,version:S.set.version};note('💾 Saved. Everyone sees the new look now.')}catch(err){note('That did not save: '+err.message)}}
     else hit=false;
     if(hit){render();return}}
-  if(t.dataset.go){S.tab=t.dataset.go;render();return}
-  if(t.dataset.new){compose(t.dataset.new,t.dataset.prompt?todaysPrompt():'');return}
-  if(t.dataset.filter){S.filter=t.dataset.filter;render();return}
-  if(t.dataset.person!==undefined){if(S.set.f.pages)S.tab='pages';S.open=t.dataset.person;render();scrollTo(0,0);return}
-  if('back' in t.dataset){S.open=null;render();return}
-  if(t.dataset.color){draft.color=t.dataset.color;render();return}
-  if(t.dataset.pat){draft.pattern=t.dataset.pat;render();return}
-  if(t.dataset.stk){const s=t.dataset.stk,a=draft.stickers;draft.stickers=a.includes(s)?a.filter(x=>x!==s):a.length<6?[...a,s]:a;render();return}
-  if('signout' in t.dataset){TOKEN='';store.set('gh_token','');gate('login');return}
   const pid=t.closest('[data-id]')?.dataset.id;
   try{
   if(t.dataset.react&&pid){const r=t.dataset.react;t.disabled=true;await act('react',{postId:pid,r},()=>{const id=pid+'__'+S.me.id,i=S.reacts.findIndex(x=>x.id===id);if(i>=0&&S.reacts[i].r===r)S.reacts.splice(i,1);else if(i>=0)S.reacts[i].r=r;else S.reacts.push({id,postId:pid,uid:S.me.id,r})});return}
   if('approve' in t.dataset&&pid){await act('approve',{postId:pid},()=>{S.posts.find(p=>p.id===pid).status='live'});return}
   if('del' in t.dataset&&pid){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again to remove';return}await act('remove',{postId:pid},()=>{S.posts=S.posts.filter(p=>p.id!==pid)});return}
-  if(t.id==='undoMine'){draft=null;draftPic=null;render();return}
+  if(t.id==='undoMine'){draft=null;draftPic=null;draftBanner=null;render();return}
   if(t.id==='saveMine'){$('#mineMsg').textContent='Saving…';t.disabled=true;
     const faves=draft.faves.filter(x=>x.label.trim()||x.value.trim());
     await act('profile',{...draft,faves,photo:draftPic||'',banner:draftBanner||''},()=>{Object.assign(mem(S.me.id),draft,{faves},draftPic?{img:draftPic}:{},draftBanner?{bannerImg:draftBanner}:{},draft.noBanner?{bannerId:'',bannerImg:''}:{})});
-    draft=null;draftPic=null;draftBanner=null;render();note('Your page is saved.');return}
-  if(t.id==='saveLook'){const n=structuredClone(S.set);n.look=draftLook;t.disabled=true;
-    await act('settings',n,()=>{S.set=n});draftLook=null;render();note('The new look is saved for everyone.');return}
-  if(t.id==='saveSet'){const n=structuredClone(S.set);n.look=S.set.look;n.title=$('#sTitle').value.trim()||'Girls Hub';n.tagline=$('#sTag').value.trim();
+    draft=null;draftPic=null;draftBanner=null;render();note('💾 Your page is saved.');return}
+  if(t.id==='saveSet'){const n=clone(S.set);n.title=$('#sTitle').value.trim()||'Girls Hub';n.tagline=$('#sTag').value.trim();
     const ver=document.querySelector('input[name=ver]:checked')?.value||'friends',changed=ver!==S.set.version;
-    document.querySelectorAll('[data-f]').forEach(c=>n.f[c.dataset.f]=c.checked);n.approval=$('#sAppr').checked;
-    if(changed){n.approval=VERSIONS[ver].approval;n.f.toOne=VERSIONS[ver].letters}n.version=ver;
-    n.joinCode=$('#sCode').value.trim();
-    $('#setMsg').textContent='Saving…';await act('settings',n,()=>{S.set=n});note('Settings saved.');return}
+    $$('[data-f]').forEach(c=>n.f[c.dataset.f]=c.checked);n.approval=$('#sAppr').checked;
+    if(changed){n.approval=VERSIONS[ver].approval;n.f.toOne=VERSIONS[ver].letters}n.version=ver;n.joinCode=$('#sCode').value.trim();
+    $('#setMsg').textContent='Saving…';await act('settings',n,()=>{S.set=n});note('💾 Rules saved.');return}
   if(t.id==='addMem'){const d={name:$('#nName').value.trim(),role:$('#nRole').value};
     if(!d.name){$('#memMsg').textContent='Add a name.';return}
     await act('addMember',d,()=>{const id='d'+Date.now();S.members.push({id,name:d.name,role:d.role,color:'#ff4f8b',pattern:'plain',stickers:[],status:'active',mustChange:true});S.pinFor={id,name:d.name,pin:'4821'}});scrollTo(0,0);return}
-  if(t.id==='undoMine'){draft=null;draftPic=null;draftBanner=null;render();return}
   if(t.dataset.okm){const id=t.dataset.okm,role=document.querySelector(`[data-rrole="${CSS.escape(id)}"]`)?.value||'member';t.disabled=true;
     await act('approveMember',{id,role},()=>{const m=mem(id);Object.assign(m,{status:'active',role,mustChange:true});S.pinFor={id,name:m.name,pin:'7350'}});scrollTo(0,0);return}
   if(t.dataset.repin){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again';return}const id=t.dataset.repin;
@@ -601,41 +722,54 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     await api('leave');TOKEN='';store.set('gh_token','');gate('left');return}
   if(t.id==='savePin'){const o=$('#cpOld').value.trim(),n=$('#cpNew').value.trim();
     if(!/^\d{4,8}$/.test(n)){$('#pinMsg').textContent='Use 4 to 8 numbers.';return}
-    $('#pinMsg').textContent='Saving…';await act('changePin',{oldPin:o,pin:n});note('Your PIN is changed.');return}
-  if(t.dataset.rm){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again';return}const id=t.dataset.rm;await act('removeMember',{id},()=>{const pids=new Set(S.posts.filter(p=>p.uid===id).map(p=>p.id));S.members=S.members.filter(m=>m.id!==id);S.posts=S.posts.filter(p=>p.uid!==id);S.comments=S.comments.filter(c=>c.uid!==id&&!pids.has(c.postId));S.reacts=S.reacts.filter(r=>r.uid!==id&&!pids.has(r.postId))});note('Removed, with everything they posted.');return}
+    $('#pinMsg').textContent='Saving…';await act('changePin',{oldPin:o,pin:n});note('🔑 Your PIN is changed.');return}
+  if(t.dataset.rm){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again';return}const id=t.dataset.rm;await act('removeMember',{id},()=>{const pids=new Set(S.posts.filter(p=>p.uid===id).map(p=>p.id));S.members=S.members.filter(m=>m.id!==id);S.posts=S.posts.filter(p=>p.uid!==id);S.comments=S.comments.filter(c=>c.uid!==id&&!pids.has(c.postId));S.reacts=S.reacts.filter(r=>r.uid!==id&&!pids.has(r.postId))});note('Done.');return}
   }catch(err){note('That did not save: '+err.message);t.disabled=false}
 });
+
+/* ---------- typing ---------- */
+const softUpdate=()=>{const f=$('#panel .pfoot');if(f){const d=dirty();f.querySelector('.note').textContent=d?'✏️ You have changes. Only you can see them until you save.':'Everything is saved. Tap anything on the page to change it.';$('#undoLook').disabled=!d;$('#saveLook').disabled=!d}};
 document.addEventListener('input',e=>{const el=e.target;
-  if(draftLook){const L=draftLook;let hit=true;
-    if(el.dataset.lookcol)L[el.dataset.lookcol]=el.value;
+  if(S.edit){const L=draftLook;let hit=true,re=false;
+    if(el.id==='hubTitleText'){draftRules.title=el.textContent;document.title=el.textContent}
+    else if(el.id==='hubTag')draftRules.tagline=el.textContent;
+    else if(el.id==='lkTitle'){draftRules.title=el.value;$('#hubTitleText').textContent=el.value}
+    else if(el.id==='lkTag'){draftRules.tagline=el.value;$('#hubTag').textContent=el.value}
+    else if(el.dataset.inline==='announce')L.announce=el.textContent;
+    else if(el.dataset.inline==='cdName')L.countdown.name=el.value;
+    else if(el.dataset.inline==='cdDate'){L.countdown.date=el.value;re=true}
+    else if(el.dataset.lookcol){L[el.dataset.lookcol]=el.value;L.pack=''}
     else if(el.id==='lkLogo')L.logo=el.value;
     else if(el.id==='lkWord')L.word=el.value.trim()||'letter';
-    else if(el.id==='lkAnn')L.announce=el.value;
-    else if(el.id==='lkCdName')L.countdown.name=el.value;
-    else if(el.id==='lkCdDate')L.countdown.date=el.value;
     else if(el.id==='lkPrompts')L.prompts=el.value.split('\n').map(x=>x.trim()).filter(Boolean);
-    else if(el.dataset.tablabel!==undefined)L.tabs[+el.dataset.tablabel].label=el.value;
-    else if(el.dataset.homeshow!==undefined)L.home[+el.dataset.homeshow].show=el.checked;
-    else if(el.dataset.homeside!==undefined)L.home[+el.dataset.homeside].side=el.value==='side';
+    else if(el.dataset.tablabel!==undefined){L.tabs[+el.dataset.tablabel].label=el.value;tabs()}
+    else if(el.dataset.tabemo!==undefined){L.tabs[+el.dataset.tabemo].emoji=el.value;tabs()}
+    else if(el.dataset.homeshow!==undefined){L.home[+el.dataset.homeshow].show=el.checked;re=true}
+    else if(el.dataset.homeside!==undefined){L.home[+el.dataset.homeside].side=el.value==='side';re=true}
+    else if(el.dataset.stname!==undefined)L.stickers[+el.dataset.stname].name=el.value;
     else hit=false;
-    if(hit){applyLook();if(el.dataset.tablabel!==undefined)tabs();return}}
+    if(hit){applyLook();if(re){$('#view').innerHTML=vHome()}softUpdate();return}}
   if(draft&&el.dataset.fl!==undefined){draft.faves[+el.dataset.fl].label=el.value;$('#prev').innerHTML=previewCard();return}
   if(draft&&el.dataset.fv!==undefined){draft.faves[+el.dataset.fv].value=el.value;$('#prev').innerHTML=previewCard();return}
-  if(!draft)return;if(e.target.id==='dMood')draft.mood=e.target.value;if(e.target.id==='dBio')draft.bio=e.target.value;if(['dMood','dBio'].includes(e.target.id))$('#prev').innerHTML=previewCard()});
+  if(!draft)return;if(el.id==='dMood')draft.mood=el.value;if(el.id==='dBio')draft.bio=el.value;if(['dMood','dBio'].includes(el.id))$('#prev').innerHTML=previewCard()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='hubTitleText'||e.target.id==='hubTag')){e.preventDefault();e.target.blur()}});
 document.addEventListener('change',async e=>{const el=e.target;
   if(el.id==='dPic'&&el.files[0]){draftPic=await shrink(el.files[0],600);$('#prev').innerHTML=previewCard()}
   if(el.id==='dBan'&&el.files[0]){draftBanner=await shrink(el.files[0],1400);draft.noBanner=false;$('#prev').innerHTML=previewCard()}
-  if(el.dataset.homeside!==undefined&&draftLook){draftLook.home[+el.dataset.homeside].side=el.value==='side'}
-  if(el.dataset.lookpic&&el.files[0]&&draftLook){const key=el.dataset.lookpic;note('Uploading picture…',true);
-    try{const data=await shrink(el.files[0],key==='logoPhoto'?400:1800);if(S.demo)draftLook[key]=data;else{const j=await api('upload',{photo:data});draftLook[key]=j.photoId}
-      if(key==='headerPhoto'||key==='wallPhoto'){}render();note('Picture added. Save so everyone sees it.')}catch(err){note('That picture did not upload: '+err.message)}}});
+  if(!S.edit)return;
+  if(el.dataset.lookpic&&el.files[0]){const key=el.dataset.lookpic;note('⏳ Uploading picture…',true);
+    try{draftLook[key]=await uploadPic(await shrink(el.files[0],key==='logoPhoto'?400:1800));render();note('🖼️ Picture added. Save so everyone sees it.')}catch(err){note('That picture did not upload: '+err.message)}}
+  if(el.id==='stFile'&&el.files[0]){note('⏳ Adding your sticker…',true);
+    try{const src=await uploadPic(await shrink(el.files[0],320,true),'sticker');const key='c:'+(S.demo?'d'+Date.now().toString(36):src);
+      draftLook.stickers.push({key,src,name:$('#stName').value.trim()||'My sticker'});render();note('⭐ Sticker added. Save so everyone can use it.')}catch(err){note('That sticker did not upload: '+err.message)}}});
 document.addEventListener('submit',async e=>{if(!e.target.matches('[data-cmt]'))return;e.preventDefault();const pid=e.target.closest('[data-id]').dataset.id,i=e.target.t,v=i.value.trim();if(!v)return;
   try{await act('comment',{postId:pid,text:v},()=>S.comments.push({id:'c'+Date.now(),postId:pid,uid:S.me.id,text:v,ts:Date.now()}))}catch(err){note('That did not save: '+err.message)}});
+addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
 
 /* ---------- start ---------- */
 if(S.demo){loadDemo();render();gate('setup')}
-else if(!TOKEN){render();gate('login');api('hello').then(j=>{hello(j);const g=$('#gTitle');if(g)g.textContent=j.title;render()}).catch(()=>{})}
-else{render();note('Loading your hub…',true);api('load').then(j=>{take(j);note('')}).catch(err=>note(err.message,true))}
+else if(!TOKEN){render();gate('login');api('hello').then(j=>{hello(j);const g=$('#gTitle');if(g)g.textContent=(look().logo||'💌')+' '+j.title;render()}).catch(()=>{})}
+else{render();note('⏳ Loading your hub…',true);api('load').then(j=>{take(j);note('')}).catch(err=>note(err.message,true))}
 setInterval(refresh,45000);
 document.addEventListener('visibilitychange',refresh);
 }

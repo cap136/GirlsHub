@@ -1,5 +1,5 @@
 /**
- * Girls Hub — Apps Script backend (v1.4, 2026-12-09)
+ * Girls Hub — Apps Script backend (v2.0, 2026-12-09)
  * Bound to a Google Sheet. The GitHub page talks to this through the web app URL.
  *
  * SETUP
@@ -40,6 +40,8 @@ const DEFAULTS = {
 };
 const STICKERS = ['heart', 'star', 'flower', 'sparkle', 'cloud', 'rainbow', 'moon', 'butterfly', 'camera', 'book', 'sun', 'music', 'crown', 'gift'];
 const PAPERS = ['lined', 'dots', 'grid', 'plain', 'tinted'];
+/* built-in stickers, or a hub picture sticker saved as 'c:' + its Drive file id */
+function okSticker_(x) { return STICKERS.indexOf(x) >= 0 || /^c:[\w-]{4,80}$/.test(String(x)); }
 const FONTS = ['', 'playful', 'handwritten', 'bubbly', 'clean', 'storybook'];
 
 /* ---------- one-time setup ---------- */
@@ -100,7 +102,7 @@ function doPost(e) {
       approveMember: () => { need_(admin); return approveMember_(b); },
       resetPin: () => { need_(admin); return resetPin_(b); },
       changePin: () => changePin_(me, b),
-      upload: () => { need_(admin); if (!b.photo) return { ok: false, error: 'Pick a picture.' }; return { ok: true, photoId: savePhoto_(b.photo, 'hub look') }; },
+      upload: () => { need_(admin); if (!b.photo) return { ok: false, error: 'Pick a picture.' }; return { ok: true, photoId: savePhoto_(b.photo, b.what === 'sticker' ? 'sticker' : 'hub look') }; },
       removeMember: () => { need_(admin); need_(b.id !== me.Id); purgeMember_(b.id); return { ok: true }; },
       leave: () => leave_(me)
     }[b.action];
@@ -198,7 +200,7 @@ function newPost_(me, admin, b) {
   append_('Posts', {
     Id: id_(), UserId: me.Id, Kind: kind, To: b.to || 'all',
     Title: clip_(b.title, 80), Text: clip_(b.text, 4000), PhotoId: photoId, Ts: Date.now(),
-    Paper: PAPERS.indexOf(b.paper) >= 0 ? b.paper : '', PostStickers: (b.stickers || []).filter(x => STICKERS.indexOf(x) >= 0).slice(0, 3).join(','),
+    Paper: PAPERS.indexOf(b.paper) >= 0 ? b.paper : '', PostStickers: (b.stickers || []).filter(okSticker_).slice(0, 3).join(','),
     Status: String(s.approval) === 'true' && !admin ? 'pending' : 'live'
   });
   return { ok: true };
@@ -234,7 +236,7 @@ function removePost_(me, admin, b) {
 function saveProfile_(me, b) {
   const patch = {
     Color: String(b.color || '#ff4f8b').slice(0, 9), Pattern: String(b.pattern || 'plain').slice(0, 12),
-    Stickers: (b.stickers || []).filter(x => STICKERS.indexOf(x) >= 0).slice(0, 6).join(','), Mood: clip_(b.mood, 30), Bio: clip_(b.bio, 240),
+    Stickers: (b.stickers || []).filter(okSticker_).slice(0, 6).join(','), Mood: clip_(b.mood, 30), Bio: clip_(b.bio, 240),
     Font: FONTS.indexOf(b.font) >= 0 ? b.font : '',
     Faves: JSON.stringify((Array.isArray(b.faves) ? b.faves : []).slice(0, 3).map(x => ({ label: clip_(x && x.label, 24), value: clip_(x && x.value, 60) })).filter(x => x.label || x.value))
   };
@@ -310,7 +312,8 @@ function savePhoto_(dataUrl, who) {
   const s = getSettings_();
   const folder = s.photoFolderId ? DriveApp.getFolderById(s.photoFolderId) : DriveApp.createFolder('Girls Hub Photos');
   const b64 = String(dataUrl).split(',').pop();
-  const blob = Utilities.newBlob(Utilities.base64Decode(b64), 'image/jpeg', (who || 'photo') + ' ' + new Date().toISOString().slice(0, 10) + '.jpg');
+  const png = /^data:image\/png/.test(String(dataUrl));
+  const blob = Utilities.newBlob(Utilities.base64Decode(b64), png ? 'image/png' : 'image/jpeg', (who || 'photo') + ' ' + new Date().toISOString().slice(0, 10) + (png ? '.png' : '.jpg'));
   const file = folder.createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
   return file.getId();

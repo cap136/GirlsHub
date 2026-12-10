@@ -16,10 +16,16 @@ A shared hub where invited people write letters to each other, post photos, reac
 
 ## Making it yours
 
-- **Settings → Look** (owner and grown-ups): theme, your own colours, font, header pattern or picture, logo, wallpaper, and which stickers people react with. Changes preview right away; "Save for everyone" makes them live.
-- **Settings → Home & tabs**: rename and reorder tabs, call letters something else (note, journal entry…), pick which Home cards show, where, and in what order, and fill in the announcement, countdown and journal prompts.
-- **Settings → Hub rules**: name, tagline, Friends / Kids / Family version, sections on or off, join code, post approval.
+It looks and works like [Visuals Studio](https://cap136.github.io/VisualsStudio/): chunky outlines, emoji buttons, yellow for whatever is picked, and you change things by tapping them.
+
+- **✏️ Customize** (owner and grown-ups, top right): the page goes into tap-to-edit. Tap the hub name, tagline, announcement or countdown to change them right there. Each Home card gets a yellow bar to move it up or down, to the other column, or hide it. The side panel has:
+  - **🎨 Look**: theme (Bubblegum, Studio, Lavender, Garden, Ocean, Sunshine, Sleepover), your own colours, font, header pattern or picture, logo, wallpaper, reaction stickers, 🎲 Surprise me.
+  - **🧩 Layout**: tab emojis, names and order, what a letter is called, Home cards, journal prompts.
+  - **🖼️ Stickers**: turn your own pictures into stickers for pages, posts and reactions.
+  - **📦 Packs**: ready-made starts (Girls' night, Little girls, Family, Book club, Sleepover, Visuals Studio).
+  Nothing changes for anyone else until you tap **💾 Save for everyone**.
+- **⚙️ Settings**: People (join requests, PINs) and Hub rules (version, sections, join code, approvals).
 - **My page** (everyone): colour, banner pattern or picture, stickers, page font, favourites, feeling, about me, profile picture, light or dark on their own device.
-- **Writing a letter**: pick the paper (lined, dotted, grid, plain, your colour), add up to 3 stickers, or tap "Need an idea?" for a prompt.
+- **Writing a letter**: pick the paper, add up to 3 stickers, or tap 💡 Need an idea? Letters have a 🖨️ Print button.
 
 Everyone signed in can see every post, including letters addressed to one person.
