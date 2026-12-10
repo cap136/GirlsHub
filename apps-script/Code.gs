@@ -1,5 +1,5 @@
 /**
- * Girls Hub — Apps Script backend (v1.2, 2026-12-09)
+ * Girls Hub — Apps Script backend (v1.3, 2026-12-09)
  * Bound to a Google Sheet. The GitHub page talks to this through the web app URL.
  *
  * SETUP
@@ -96,10 +96,12 @@ function doPost(e) {
       approveMember: () => { need_(admin); return approveMember_(b); },
       resetPin: () => { need_(admin); return resetPin_(b); },
       changePin: () => changePin_(me, b),
-      removeMember: () => { need_(admin); need_(b.id !== me.Id); remove_('Members', b.id); return { ok: true }; }
+      removeMember: () => { need_(admin); need_(b.id !== me.Id); purgeMember_(b.id); return { ok: true }; },
+      leave: () => leave_(me)
     }[b.action];
     if (!fn) return json_({ ok: false, error: 'Unknown action' });
     const out = fn();
+    if (out.left) return json_(out);
     return json_(out.ok === false ? out : Object.assign(load_(me, admin), out, { ok: true }));
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
@@ -252,6 +254,39 @@ function addMember_(b) {
   const id = id_(), pin = newPin_();
   append_('Members', { Id: id, Name: name, PIN: pin, Role: ['owner', 'grownup', 'member'].indexOf(b.role) >= 0 ? b.role : 'member', Color: '#ff4f8b', Pattern: 'plain', Joined: new Date(), Status: 'active', MustChange: true });
   return { ok: true, pinFor: { id: id, name: name, pin: pin } };
+}
+
+/* ---------- leaving / removing a person ---------- */
+function leave_(me) {
+  if (me.Role === 'owner' && !table_('Members').some(m => m.Id !== me.Id && m.Role === 'owner' && m.Status !== 'pending')) {
+    return { ok: false, error: 'You are the only owner. Make someone else an owner first (in the Members tab), then you can leave.' };
+  }
+  purgeMember_(me.Id);
+  return { ok: true, left: true };
+}
+
+/* Deletes a person and everything tied to them: their posts (and those posts' photos, comments and
+   reactions), their comments and reactions on other posts, their profile picture, and their Members row.
+   Photos go to the Drive trash of the account that runs this script. */
+function purgeMember_(id) {
+  const posts = table_('Posts').filter(p => p.UserId === id);
+  const postIds = new Set(posts.map(p => p.Id));
+  posts.forEach(p => { if (p.PhotoId) trashFile_(p.PhotoId); });
+  const m = table_('Members').find(r => r.Id === id);
+  if (m && m.PhotoId) trashFile_(m.PhotoId);
+  keepRows_('Posts', r => r.UserId !== id);
+  keepRows_('Comments', r => r.UserId !== id && !postIds.has(r.PostId));
+  keepRows_('Reactions', r => r.UserId !== id && !postIds.has(r.PostId));
+  keepRows_('Members', r => r.Id !== id);
+}
+function trashFile_(fileId) { try { DriveApp.getFileById(fileId).setTrashed(true); } catch (x) {} }
+/* rewrites a tab keeping only the rows that pass the test */
+function keepRows_(name, test) {
+  const sh = sheet_(name), v = sh.getDataRange().getValues();
+  const h = v.shift() || [];
+  const keep = v.filter(r => { if (r[0] === '') return false; const o = {}; h.forEach((k, i) => o[k] = r[i]); return test(o); });
+  if (v.length) sh.getRange(2, 1, v.length, h.length).clearContent();
+  if (keep.length) sh.getRange(2, 1, keep.length, h.length).setValues(keep);
 }
 
 /* ---------- photos ---------- */

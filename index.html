@@ -217,6 +217,8 @@ function gate(mode){const g=$('#gate'),f=$('#gateForm');g.classList.remove('hide
     ${S.needsCode?'<label class="f">Join code <input id="jCode" maxlength="20" required placeholder="From the hub owner"></label>':''}
     <label class="f">Note for the owner <span class="muted">(optional)</span><input id="jNote" maxlength="140" placeholder="How you know them"></label>
     <div class="row"><button class="btn">Send request</button><button class="btn alt" type="button" data-g="toLogin">Back to sign in</button></div><span class="muted" id="gMsg"></span>`;
+  else if(mode==='left')f.innerHTML=`<h2>You've left ${esc(S.set.title)}</h2><p style="margin:0">Your page and everything you posted have been deleted. If you ever want to come back, you can ask to join again.</p>
+    <div class="row"><button class="btn alt" type="button" data-g="toLogin">Back to the start</button></div>`;
   else if(mode==='sent')f.innerHTML=`<h2>Request sent!</h2><p style="margin:0">The hub owner will send you a PIN. Then come back here, sign in with your name and that PIN, and pick your own.</p>
     <div class="row"><button class="btn" type="button" data-g="toLogin">Go to sign in</button></div>`;
   else if(mode==='newpin')f.innerHTML=`<h2>Pick your own PIN</h2><p class="muted" style="margin:0">Choose 4 to 8 numbers you'll remember. You'll use it with your name to sign in.</p>
@@ -314,7 +316,11 @@ function vMine(){
    <div class="card form"><h2>Change my PIN</h2>
     <label class="f">Current PIN <input id="cpOld" type="password" inputmode="numeric" autocomplete="current-password"></label>
     <label class="f">New PIN <span class="muted">(4 to 8 numbers)</span><input id="cpNew" type="password" inputmode="numeric" autocomplete="new-password"></label>
-    <div class="row"><button class="btn alt" id="savePin">Change PIN</button><span class="muted" id="pinMsg"></span></div></div></aside></div>`}
+    <div class="row"><button class="btn alt" id="savePin">Change PIN</button><span class="muted" id="pinMsg"></span></div></div>
+   <div class="card form"><h2>Leave this hub</h2>
+    <p class="muted" style="margin:0">This deletes your page and everything you shared: your letters, photos, comments and reactions, plus the replies and reactions on your posts. It can't be undone. Letters other people wrote to you stay, since they're theirs.</p>
+    <label class="opt"><input type="checkbox" id="leaveOk"><span>I understand everything I posted will be deleted.</span></label>
+    <div class="row"><button class="btn alt" id="leaveHub" style="border-color:#e0507f;color:#c2185b">Leave and delete my things</button><span class="muted" id="leaveMsg"></span></div></div></aside></div>`}
 function vSettings(){
   const s=S.set,f=s.f,pend=S.posts.filter(p=>p.status==='pending');
   const reqs=S.members.filter(m=>m.status==='pending'),active=S.members.filter(m=>m.status!=='pending');
@@ -327,6 +333,7 @@ function vSettings(){
       <button class="btn sm mint" data-okm="${esc(m.id)}">Approve and make PIN</button><button class="btn sm alt" data-rm="${esc(m.id)}">Decline</button></div></div>`).join('')}</div>`:'<p class="muted" style="margin:0">No requests right now. Share the site link and people can tap "Ask to join".</p>'}</div>
    <div class="card form"><h2>People</h2>
     <div class="stack-v">${active.map(m=>`<div class="row">${av(m.id)}<b>${esc(m.name)}</b><span class="chip">${esc(m.role)}</span>${m.mustChange?'<span class="chip pend">Has not picked a PIN yet</span>':''}${m.id!==S.me.id?`<span class="row" style="margin-left:auto"><button class="btn sm alt" data-repin="${esc(m.id)}">New PIN</button><button class="btn sm alt" data-rm="${esc(m.id)}">Remove</button></span>`:''}</div>`).join('')}</div>
+    <p class="muted" style="margin:0">"Remove" takes the person out and deletes everything they posted, commented and reacted, the same as if they left.</p>
     <div class="row"><label class="f" style="flex:1">Add someone yourself <input id="nName" maxlength="30" placeholder="Name"></label>
      <label class="f">Role <select id="nRole"><option value="member">Member</option><option value="grownup">Grown-up</option><option value="owner">Owner</option></select></label></div>
     <div class="row"><button class="btn mint" id="addMem">Add and make PIN</button><span class="muted" id="memMsg"></span></div>
@@ -419,10 +426,15 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     await act('resetPin',{id},()=>{const m=mem(id);m.mustChange=true;S.pinFor={id,name:m.name,pin:'2468'}});scrollTo(0,0);return}
   if(t.id==='copyPin'){try{await navigator.clipboard.writeText($('#pinText').value);$('#copyMsg').textContent='Copied!'}catch{$('#pinText').select();$('#copyMsg').textContent='Press and hold to copy.'}return}
   if(t.id==='donePin'){S.pinFor=null;render();return}
+  if(t.id==='leaveHub'){if(!$('#leaveOk').checked){$('#leaveMsg').textContent='Tick the box first.';return}
+    if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again to leave for good';return}
+    $('#leaveMsg').textContent='Deleting…';t.disabled=true;
+    if(S.demo){const id=S.me.id;S.posts=S.posts.filter(p=>p.uid!==id);S.members=S.members.filter(m=>m.id!==id);gate('left');return}
+    await api('leave');TOKEN='';store.set('gh_token','');gate('left');return}
   if(t.id==='savePin'){const o=$('#cpOld').value.trim(),n=$('#cpNew').value.trim();
     if(!/^\d{4,8}$/.test(n)){$('#pinMsg').textContent='Use 4 to 8 numbers.';return}
     $('#pinMsg').textContent='Saving…';await act('changePin',{oldPin:o,pin:n});note('Your PIN is changed.');return}
-  if(t.dataset.rm){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again';return}const id=t.dataset.rm;await act('removeMember',{id},()=>{S.members=S.members.filter(m=>m.id!==id)});return}
+  if(t.dataset.rm){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again';return}const id=t.dataset.rm;await act('removeMember',{id},()=>{const pids=new Set(S.posts.filter(p=>p.uid===id).map(p=>p.id));S.members=S.members.filter(m=>m.id!==id);S.posts=S.posts.filter(p=>p.uid!==id);S.comments=S.comments.filter(c=>c.uid!==id&&!pids.has(c.postId));S.reacts=S.reacts.filter(r=>r.uid!==id&&!pids.has(r.postId))});note('Removed, with everything they posted.');return}
   }catch(err){note('That did not save: '+err.message);t.disabled=false}
 });
 document.addEventListener('input',e=>{if(!draft)return;if(e.target.id==='dMood')draft.mood=e.target.value;if(e.target.id==='dBio')draft.bio=e.target.value;if(['dMood','dBio'].includes(e.target.id))$('#prev').innerHTML=previewCard()});
