@@ -1,4 +1,4 @@
-/* ===== Girls Hub v2.4 (2026-12-09) — shared code for index.html (the hub) and admin.html (the admin page).
+/* ===== Girls Hub v2.5 (2026-12-09) — shared code for index.html (the hub) and admin.html (the admin page).
    Settings like the web app link live in config.js. */
 const CFG=window.GH_CONFIG||{};
 const MODE=window.GH_MODE==='admin'?'admin':'hub';
@@ -31,7 +31,7 @@ const THEMES={
 };
 const NIGHT={bg1:'#1d1924',bg2:'#2a2233',card:'#25212c',ink:'#f4f0f7',mute:'#b8afc4',line:'#4a4256',soft:'#2f2a37'};
 const FONTS={playful:{n:'Playful',h:'Fredoka',b:'Nunito'},handwritten:{n:'Handwritten',h:'Patrick Hand',b:'Patrick Hand'},bubbly:{n:'Bubbly',h:'Baloo 2',b:'Baloo 2'},clean:{n:'Clean',h:'Inter',b:'Inter'},storybook:{n:'Storybook',h:'Lora',b:'Nunito'}};
-const HOMECARDS={share:['✍️','Share something'],announce:['📣','Announcement'],quote:['🌟','Quote of the day'],prompt:['💡','Journal prompt'],countdown:['⏳','Countdown'],feed:['📰','Newest posts'],who:['👋',"Who's here"],about:['ℹ️','About this hub']};
+const HOMECARDS={welcome:['👋','Welcome'],links:['🔗','Links'],share:['✍️','Share something'],announce:['📣','Announcement'],quote:['🌟','Quote of the day'],prompt:['💡','Journal prompt'],countdown:['⏳','Countdown'],feed:['📰','Newest posts'],who:['👋',"Who's here"],about:['ℹ️','About this hub']};
 const TAB_DEF=[{k:'home',emoji:'🏠',label:'Home'},{k:'letters',emoji:'💌',label:'Letters'},{k:'photos',emoji:'📸',label:'Photos'},{k:'pages',emoji:'🎀',label:'Pages'},{k:'mine',emoji:'✨',label:'My page'}];
 const PROMPTS={
   girls:['What made you smile this week?','Tell us about something you are looking forward to.','What song is stuck in your head right now?','Describe your perfect cozy day.','What is something new you learned lately?','Who are you thankful for this week, and why?','If we could all go anywhere together, where would we go?'],
@@ -59,8 +59,10 @@ const QUOTES=["Isn't it nice to think that tomorrow is a new day with no mistake
 const PICKS=[['daily','✨ A new one each day'],['visit','🎲 A surprise every visit'],['pin','📌 Keep the first one']];
 const LOOK_DEF={theme:'bubblegum',acc:'',bg:'',ink:'',hink:'',font:'playful',header:'dots',headerPhoto:'',wall:'plain',wallPhoto:'',logo:'',logoPhoto:'',pack:'',
   reacts:['heart','star','flower','sparkle'],word:'letter',stickers:[],tabs:clone(TAB_DEF),
-  home:[{k:'share',show:true,side:false},{k:'announce',show:true,side:false},{k:'quote',show:true,side:false},{k:'prompt',show:true,side:false},{k:'feed',show:true,side:false},{k:'countdown',show:true,side:true},{k:'who',show:true,side:true},{k:'about',show:true,side:true}],
-  announce:'',countdown:{name:'',date:''},prompts:[...PROMPTS.girls],promptMode:'daily',quotes:[...QUOTES],quoteMode:'daily'};
+  home:[{k:'welcome',show:true,side:false},{k:'share',show:true,side:false},{k:'announce',show:true,side:false},{k:'quote',show:true,side:false},{k:'prompt',show:true,side:false},{k:'feed',show:true,side:false},{k:'countdown',show:true,side:true},{k:'who',show:true,side:true},{k:'about',show:true,side:true}],
+  announce:'',countdown:{name:'',date:''},prompts:[...PROMPTS.girls],promptMode:'daily',quotes:[...QUOTES],quoteMode:'daily',
+  welcome:'',links:[],gateMsg:'',shape:'round',lines:'chunky',size:'normal',headAlign:'left',headSize:'normal',saved:[]};
+const SHAPES={shape:[['round','Round',14],['soft','Soft',6],['square','Square',1]],lines:[['chunky','Chunky','3px solid'],['thin','Thin','1.5px solid'],['none','No lines','0 solid']],size:[['small','Small',.9],['normal','Normal',1],['big','Big',1.15]],headAlign:[['left','Left'],['center','Centred']],headSize:[['short','Short'],['normal','Normal'],['tall','Tall']]};
 const DEF={title:'Girls Hub',tagline:'Letters, pictures and pages for each other',version:'friends',approval:false,look:{},f:{letters:true,photos:true,video:true,voice:true,pages:true,comments:true,reactions:true,toOne:true}};
 
 let API=API_URL||store.get('gh_api'),TOKEN=store.get('gh_token');
@@ -117,6 +119,9 @@ function fillLook(l){const L={...clone(LOOK_DEF),...clone(l||{})};
   L.reacts=L.reacts.filter(r=>allStickers(L).includes(r)).slice(0,6);if(!L.reacts.length)L.reacts=['heart'];
   if(!Array.isArray(L.prompts))L.prompts=[];
   if(!Array.isArray(L.quotes))L.quotes=[...QUOTES];
+  if(!Array.isArray(L.links))L.links=[];L.links=L.links.filter(x=>x&&typeof x==='object').slice(0,12);
+  if(!Array.isArray(L.saved))L.saved=[];
+  for(const k of Object.keys(SHAPES))if(!SHAPES[k].some(x=>x[0]===L[k]))L[k]=LOOK_DEF[k];
   if(!PICKS.some(x=>x[0]===L.quoteMode))L.quoteMode='daily';if(!PICKS.some(x=>x[0]===L.promptMode))L.promptMode='daily';
   L.countdown={name:'',date:'',...(L.countdown||{})};
   if(!THEMES[L.theme])L.theme='bubblegum';if(!FONTS[L.font])L.font='playful';
@@ -152,6 +157,7 @@ function applyLook(){const L=look(),T=THEMES[L.theme],r=document.documentElement
   $('#cover').style.cssText=L.headerPhoto?`background-image:linear-gradient(#0003,#0006),url('${pic(L.headerPhoto)}');background-size:cover;background-position:center`:pattern(L.header);
   let ws=$('#wallCss');if(!ws){ws=document.createElement('style');ws.id='wallCss';document.head.appendChild(ws)}
   ws.textContent=L.wallPhoto?`body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:url('${pic(L.wallPhoto)}') center/cover;opacity:.2}`:L.wall==='plain'?'':`body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;${pattern(L.wall,v.acc,.14)}}`;
+  const B=document.body.dataset;B.shape=L.shape;B.lines=L.lines;B.size=L.size;B.head=L.headAlign;B.headsize=L.headSize;
   $('#hubLogo').innerHTML=L.logoPhoto?`<span class="av" style="background-image:url('${esc(pic(L.logoPhoto))}')"></span>`:esc(L.logo||'');
 }
 darkMQ.addEventListener?.('change',()=>applyLook());
@@ -183,7 +189,7 @@ async function act(action,data,demoFn){if(S.demo){demoFn&&demoFn();render();retu
 async function refresh(){if(S.demo||!TOKEN||document.hidden||$('#dlg').open||draft||draftPrefs||S.edit)return;try{take(await api('load'))}catch{}}
 
 /* ---------- gate (setup, sign in, ask to join, new PIN) ---------- */
-function hello(j){S.set.title=j.title||S.set.title;S.needsCode=!!j.needsCode}
+function hello(j){S.set.title=j.title||S.set.title;S.needsCode=!!j.needsCode;if(j.look&&typeof j.look==='object'&&!S.me.prefs){S.set.look=j.look;applyLook()}}
 function gate(mode){const g=$('#gate'),f=$('#gateForm');g.classList.remove('hide');
   if(mode==='setup')f.innerHTML=`<h2>🔌 Connect your hub</h2><p class="note" style="margin:0">Paste the web app URL from your Girls Hub Apps Script (Deploy → Web app).</p>
     <label class="f">Web app URL <input id="gUrl" type="url" required placeholder="https://script.google.com/macros/s/…/exec"></label>
@@ -201,7 +207,7 @@ function gate(mode){const g=$('#gate'),f=$('#gateForm');g.classList.remove('hide
     <label class="f">New PIN <input id="nPin1" type="password" inputmode="numeric" autocomplete="new-password" required></label>
     <label class="f">Type it again <input id="nPin2" type="password" inputmode="numeric" autocomplete="new-password" required></label>
     <div class="row"><button class="btn pri">Save my PIN</button></div><span class="note" id="gMsg"></span>`;
-  else f.innerHTML=`<h2 id="gTitle">${esc(look().logo||'💌')} ${esc(S.set.title)}</h2><p class="note" style="margin:0">Sign in with your name and PIN.</p>
+  else f.innerHTML=`<h2 id="gTitle">${esc(look().logo||'💌')} ${esc(S.set.title)}</h2>${look().gateMsg?`<p style="margin:0;white-space:pre-wrap">${esc(look().gateMsg)}</p>`:''}<p class="note" style="margin:0">Sign in with your name and PIN.</p>
     <label class="f">Name <input id="gName" autocomplete="username" required></label>
     <label class="f">PIN <input id="gPin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
     <div class="row"><button class="btn pri" data-g="login">Sign in</button><button class="btn" type="button" data-g="join">👋 New here? Ask to join</button>${API_URL?'':'<button class="btn sm gh" type="button" data-g="reset">Change hub</button>'}</div><span class="note" id="gMsg"></span>`;
@@ -224,7 +230,7 @@ $('#gateForm').addEventListener('click',e=>{const g=e.target.closest('[data-g]')
 /* ---------- tabs ---------- */
 function tabs(){const L=look();
   const reqs=S.members.filter(m=>m.status==='pending').length,pend=S.posts.filter(p=>p.status==='pending').length;
-  const t=MODE==='admin'?[['people','👥','People'+(reqs?` (${reqs})`:'')],['approvals','⏳','Approvals'+(pend?` (${pend})`:'')],['home','👀','Hub preview'],['rules','📋','Hub rules'],['share','🔗','Share']]
+  const t=MODE==='admin'?[['people','👥','People'+(reqs?` (${reqs})`:'')],['approvals','⏳','Approvals'+(pend?` (${pend})`:'')],['home','🎨','Design'],['rules','📋','Hub rules'],['share','🔗','Share']]
     :[...L.tabs.filter(x=>tabOn(x.k)).map(x=>[x.k,x.emoji,x.label||x.k]),['about','ℹ️','About']];
   if(!t.some(x=>x[0]===S.tab))S.tab='home';
   $('#tabs').innerHTML=t.map(([k,e,l])=>`<button role="tab" data-tab="${k}" aria-selected="${S.tab===k}">${e?`<span aria-hidden="true">${esc(e)}</span>`:''}${esc(l)}</button>`).join('')}
@@ -272,6 +278,12 @@ function todaysQuote(){const L=look(),q=pickOne(L.quotes,L.quoteMode,3);const i=
 function daysUntil(ds){if(!/^\d{4}-\d{2}-\d{2}$/.test(ds||''))return null;const [y,m,d]=ds.split('-').map(Number);const t=new Date(y,m-1,d),n=new Date();n.setHours(0,0,0,0);return Math.round((t-n)/864e5)}
 const ghost=(k,msg)=>`<div class="ghost">${HOMECARDS[k][0]} <b>${HOMECARDS[k][1]}</b><br><span class="note">${msg}</span></div>`;
 function homeCard(k){const L=look(),f=S.set.f,ed=S.edit;
+  if(k==='welcome'){const first=(S.me.name||'').split(' ')[0];
+    if(ed)return `<div class="card"><h2>👋 Welcome, ${esc(first||'friend')}!</h2><div contenteditable="plaintext-only" data-inline="welcome" style="white-space:pre-wrap;min-height:1.5em" aria-label="Welcome message">${esc(L.welcome)}</div><p class="note" style="margin:6px 0 0">✏️ Tap to write a welcome message. Everyone sees their own name in the title.</p></div>`;
+    return `<div class="card"><h2>👋 Welcome, ${esc(first||'friend')}!</h2>${L.welcome.trim()?`<p style="margin:0;white-space:pre-wrap">${esc(L.welcome)}</p>`:''}</div>`}
+  if(k==='links'){const ls=L.links.filter(x=>/^https:\/\//.test(x.url||''));
+    if(!ls.length)return ed?ghost(k,'Add buttons to other places (a group chat, a calendar, a playlist) in 🧩 Layout.'):'';
+    return `<div class="card"><h2>🔗 Links</h2><div class="links">${ls.map(x=>`<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.emoji||'🔗')} ${esc(x.label||'Link')}</a>`).join('')}</div></div>`}
   if(k==='share')return (f.letters||f.photos||f.video||f.voice)?`<div class="card"><h2>✍️ Share something</h2><div class="row">
       ${f.letters?`<button class="btn pri" data-new="letter">💌 Write a ${esc(W())}</button>`:''}
       ${f.photos?`<button class="btn mint" data-new="photo">📸 Post a photo</button>`:''}
@@ -382,8 +394,20 @@ const adminLink=()=>CFG.adminUrl||'admin.html';
 const tgl=(k,l)=>`<label class="opt"><input type="checkbox" data-f="${k}" ${S.set.f[k]?'checked':''}><span><b>${l}</b></span></label>`;
 function vAbout(){const s=S.set,v=VERSIONS[s.version]||VERSIONS.friends;
   return `<div class="stack-v" style="max-width:760px"><div class="card"><h2>${v.e} About this hub</h2><p>This is a <b>${esc(v.name)}</b> hub. ${esc(v.d)}</p><p class="note">Everyone in the hub can see every post, including ${esc(W())}s addressed to one person.</p><div class="row"><button class="btn" data-signout>👋 Sign out</button>${admin()?`<a class="btn yel" href="${esc(adminLink())}">🛠️ Admin page</a>`:''}</div></div></div>`}
+function quickStart(){if(store.get('gh_qs_hide'))return'';const active=S.members.filter(m=>m.status!=='pending'),L=fillLook(S.set.look);
+  const items=[[S.set.title&&S.set.title!=='Girls Hub','🏷️ Give your hub a name','home','Design'],
+    [!!(S.set.look&&(S.set.look.theme||S.set.look.pack)),'🎨 Pick a look or a ready-made pack','home','Design'],
+    [!!L.welcome.trim(),'👋 Write a welcome message','home','Design'],
+    [!!S.set.joinCode,'🔐 Set a join code (optional)','rules','Hub rules'],
+    [!!store.get('gh_shared'),'🔗 Copy the member link and send it','share','Share'],
+    [active.length>1,'👥 Let your first person in','people',''],
+    [S.posts.length>0,'💌 Write the first post','',' ']];
+  const done=items.filter(x=>x[0]).length;if(done===items.length)return'';
+  return `<div class="card form hl"><div class="row" style="justify-content:space-between"><h2 style="margin:0">⭐ Quick start</h2><span class="chip">${done} of ${items.length} done</span></div>
+   <div class="todo">${items.map(([ok,lbl,tab,btn])=>`<div class="row"><span class="${ok?'ok':''}" style="flex:1">${ok?'✅':'⬜'} ${lbl}</span>${!ok&&tab?`<button class="btn sm" data-tab="${tab}">${btn}</button>`:''}${!ok&&btn===' '?`<a class="btn sm" href="${esc(CFG.hubUrl||'index.html')}">Open the hub</a>`:''}</div>`).join('')}</div>
+   <button class="btn sm gh" data-qshide style="justify-self:start">Hide this list</button></div>`}
 function vPeople(){const reqs=S.members.filter(m=>m.status==='pending'),active=S.members.filter(m=>m.status!=='pending');
-  return `<div class="grid"><div class="stack-v">${pinCard()}
+  return `<div class="grid"><div class="stack-v">${quickStart()}${pinCard()}
    <div class="card form"><h2>📨 Join requests</h2>
     ${reqs.length?`<div class="stack-v">${reqs.map(m=>`<div class="stack-v" style="gap:6px;border-bottom:2px dashed var(--line);padding-bottom:10px"><div class="row"><b>${esc(m.name)}</b><span class="note">${esc(m.note||'')}</span></div>
       <div class="row"><select class="inp" data-rrole="${esc(m.id)}" aria-label="Role for ${esc(m.name)}"><option value="member">Member</option><option value="grownup">Grown-up</option></select>
@@ -440,6 +464,8 @@ function pLook(){const L=draftLook,T=THEMES[L.theme];return `
     <label><input type="color" data-lookcol="ink" value="${hexOk(L.ink)?L.ink:T.ink}"> Text and outlines</label>
     <label><input type="color" data-lookcol="hink" value="${hexOk(L.hink)?L.hink:'#ffffff'}"> Header text</label></div>
    <button class="btn sm gh" id="resetCols" style="margin-top:8px">↺ Use the theme's colours</button></div>
+  <div class="pgrp"><h3>🔷 Shape and size</h3>
+   ${[['shape','Corners'],['lines','Outlines'],['size','Text size'],['headAlign','Header layout'],['headSize','Header height']].map(([k,lbl])=>`<b style="font-size:14px;display:block;margin:6px 0 4px">${lbl}</b><div class="shapes" style="grid-template-columns:repeat(${SHAPES[k].length},minmax(0,1fr))">${SHAPES[k].map(o=>`<button data-shape-k="${k}" data-shape-v="${o[0]}" aria-pressed="${L[k]===o[0]}">${k==='shape'?`<i style="border-radius:${o[2]}px"></i>`:k==='lines'?`<i style="border:${o[2]} #1d1626;box-shadow:${o[0]==='chunky'?'0 2px 0 #1d1626':o[0]==='none'?'0 3px 8px #0003':'none'}"></i>`:k==='size'?`<span style="font-size:${Math.round(16*o[2])}px">Aa</span>`:''}${o[1]}</button>`).join('')}</div>`).join('')}</div>
   <div class="pgrp"><h3>🔤 Font</h3><div class="pick fonts">${Object.entries(FONTS).map(([k,f])=>`<button data-font-pick="${k}" aria-pressed="${L.font===k}" style="font-family:'${f.h}'">Aa<small>${f.n}</small></button>`).join('')}</div></div>
   <div class="pgrp"><h3>🖼️ Header</h3><div class="pick">${PATTERNS.map(p=>`<button data-head-pick="${p}" aria-pressed="${!L.headerPhoto&&L.header===p}" aria-label="${p} header"><span class="pat" style="background-color:${hexOk(L.acc)?L.acc:T.acc};${pattern(p)}"></span></button>`).join('')}</div>
    ${picRow('headerPhoto','Or use a picture')}</div>
@@ -454,6 +480,11 @@ function pLayout(){const L=draftLook,R=draftRules;return `
    <label class="f" style="margin-top:10px">✉️ What to call a letter<input id="lkWord" maxlength="20" value="${esc(L.word)}" placeholder="letter, note, journal entry, postcard…"></label></div>
   <div class="pgrp"><h3>🏠 Home cards</h3><p class="note" style="margin:0 0 6px">Or use the yellow bars on each card.</p>
    <div class="olist">${L.home.map((c,i)=>`<div class="orow"><label class="grow" style="display:flex;gap:8px;align-items:center;font-weight:900"><input type="checkbox" data-homeshow="${i}" ${c.show?'checked':''} style="width:20px;height:20px;accent-color:var(--acc)">${HOMECARDS[c.k][0]} ${HOMECARDS[c.k][1]}</label><select class="inp" data-homeside="${i}" style="min-height:38px;padding:4px" aria-label="Where ${HOMECARDS[c.k][1]} goes"><option value="main" ${c.side?'':'selected'}>Main</option><option value="side" ${c.side?'selected':''}>Side</option></select><button class="mv" data-homemv="${i}" data-d="-1" aria-label="Move up">↑</button><button class="mv" data-homemv="${i}" data-d="1" aria-label="Move down">↓</button></div>`).join('')}</div></div>
+  <div class="pgrp"><h3>👋 Welcome card</h3><label class="f">Shown under "Welcome, (their name)!"<textarea id="lkWelcome" maxlength="400" style="min-height:80px" placeholder="So happy you're here! Write a letter to someone today.">${esc(L.welcome)}</textarea></label></div>
+  <div class="pgrp"><h3>🔗 Links card</h3><p class="note" style="margin:0 0 6px">Buttons to other places, like a group chat, a shared calendar or a playlist. Links must start with https://</p>
+   <div class="olist">${L.links.map((x,i)=>`<div class="orow" style="flex-wrap:wrap"><input type="text" class="emo" data-lkemo="${i}" maxlength="4" value="${esc(x.emoji||'')}" aria-label="Emoji"><div class="grow" style="display:grid;gap:4px;flex:1"><input type="text" data-lklabel="${i}" maxlength="30" value="${esc(x.label||'')}" placeholder="Button name" aria-label="Button name"><input type="text" data-lkurl="${i}" maxlength="400" value="${esc(x.url||'')}" placeholder="https://…" aria-label="Link"></div><button class="mv" data-lkrm="${i}" aria-label="Remove link">🗑️</button></div>`).join('')}</div>
+   <button class="btn sm" data-lkadd style="margin-top:6px" ${L.links.length>=12?'disabled':''}>＋ Add a link</button></div>
+  <div class="pgrp"><h3>🚪 Sign-in screen</h3><label class="f">A message people see before they sign in<textarea id="lkGate" maxlength="300" style="min-height:70px" placeholder="Welcome to our little corner of the internet!">${esc(L.gateMsg)}</textarea></label><p class="note" style="margin:4px 0 0">The sign-in screen also uses your theme, font and logo.</p></div>
   <div class="pgrp"><h3>🌟 Quote of the day</h3>
    <div class="seg" style="margin:0 0 8px">${PICKS.map(([k,l])=>`<button data-qmode="${k}" aria-pressed="${L.quoteMode===k}">${l}</button>`).join('')}</div>
    <label class="f">One per line. Put " — " before who said it, like: Be kind. — Grandma<textarea id="lkQuotes" style="min-height:170px">${esc(L.quotes.join('\n'))}</textarea></label>
@@ -466,7 +497,15 @@ function pStickers(){const L=draftLook;return `
    <div class="row"><input class="inp" id="stName" maxlength="24" placeholder="Name, like Our dog" style="flex:1"><label class="btn pri" style="cursor:pointer">＋ Add a picture<input type="file" accept="image/*" id="stFile" hidden></label></div></div>
   <div class="pgrp"><h3>⭐ Yours (${L.stickers.length})</h3>${L.stickers.length?`<div class="olist">${L.stickers.map((x,i)=>`<div class="orow">${stk(x.key,44,L)}<div class="grow"><input type="text" data-stname="${i}" maxlength="24" value="${esc(x.name||'')}" aria-label="Sticker name"></div><button class="mv" data-strm="${i}" aria-label="Remove sticker">🗑️</button></div>`).join('')}</div><p class="note" style="margin:8px 0 0">Removing a sticker takes it off reactions. Pages and posts that used it just stop showing it.</p>`:'<p class="note" style="margin:0">None yet.</p>'}</div>
   <div class="pgrp"><h3>✨ Built in (${STICKERS.length})</h3><div class="pick">${STICKERS.map(x=>`<span class="chip" style="padding:4px">${stk(x,30)}</span>`).join('')}</div></div>`}
+function lookSnapshot(L){const o=clone(L);delete o.saved;return o}
 function pPacks(){const L=draftLook;return `
+  <div class="pgrp"><h3>💾 My saved looks</h3><p class="note" style="margin:0 0 6px">Save the look you have now so you can switch back to it any time, like holiday or summer looks.</p>
+   <div class="row"><input class="inp" id="svName" maxlength="30" placeholder="Name, like Christmas look" style="flex:1"><button class="btn sm pri" data-svsave ${L.saved.length>=8?'disabled':''}>💾 Save this look</button></div>
+   ${L.saved.length?`<div class="olist" style="margin-top:8px">${L.saved.map((x,i)=>`<div class="orow"><span style="font-size:22px">${esc(x.look?.logo||'🎨')}</span><div class="grow"><b>${esc(x.name)}</b><br><span class="note">${esc(THEMES[x.look?.theme]?.name||'')} · ${esc(FONTS[x.look?.font]?.n||'')}</span></div><button class="btn sm" data-svuse="${i}">Use</button><button class="mv" data-svrm="${i}" aria-label="Delete saved look">🗑️</button></div>`).join('')}</div>`:'<p class="note" style="margin:6px 0 0">None saved yet. You can keep up to 8.</p>'}</div>
+  <div class="pgrp"><h3>📋 Copy a look to another hub</h3><p class="note" style="margin:0 0 6px">Copy this code and paste it into another Girls Hub copy's Customize panel.</p>
+   <div class="row"><button class="btn sm" data-lkcopy>📋 Copy look code</button></div>
+   <label class="f" style="margin-top:8px">Paste a look code<textarea id="lkPaste" style="min-height:60px" placeholder="Paste here, then tap Use pasted look"></textarea></label>
+   <div class="row" style="margin-top:6px"><button class="btn sm" data-lkpaste>📥 Use pasted look</button></div></div>
   <div class="pgrp"><h3>📦 Ready-made packs</h3><p style="margin:0">A pack changes the colours, font, patterns, tab names, what letters are called, reactions and prompts all at once. Your stickers, logo and cards stay. Nothing is saved until you tap Save.</p></div>
   <div class="packs">${Object.entries(PACKS).map(([k,p])=>`<div class="pack" data-on="${L.pack===k}"><div class="row"><span class="e" aria-hidden="true">${p.e}</span><div class="grow" style="flex:1"><b style="font-size:17px">${esc(p.n)}</b><br><span class="note" style="${L.pack===k?'color:#5d4a00':''}">${esc(p.d)}${p.version?` Sets the ${VERSIONS[p.version].name} version.`:''}</span></div></div><div class="row"><span class="pick">${(p.look.reacts||[]).map(x=>stk(x,24)).join('')}</span><button class="btn sm ${L.pack===k?'':'pri'}" data-pack="${k}" style="margin-left:auto">${L.pack===k?'✓ In use':'Use this pack'}</button></div></div>`).join('')}</div>
   <div class="pgrp"><button class="btn yel" data-surprise style="width:100%">🎲 Surprise me</button></div>`}
@@ -582,9 +621,11 @@ $('#composer').addEventListener('submit',async e=>{
 /* ---------- clicks ---------- */
 $('#editBtn').addEventListener('click',startEdit);
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||t.closest('#gate')||t.closest('#composer'))return;
-  if(t.dataset.tab){S.tab=t.dataset.tab;S.open=null;draft=null;draftPic=null;draftBanner=null;draftPrefs=null;S.more=1;render();scrollTo(0,0);return}
+  if(t.dataset.tab==='home'&&MODE==='admin'&&!S.edit){startEdit();return}
+  if(t.dataset.tab){if(S.edit&&t.dataset.tab!=='home'){if(dirty()&&!t.dataset.sure){t.dataset.sure=1;note('You have unsaved changes in Design. Tap the tab again to leave without saving.');return}S.edit=false;draftLook=null;draftRules=null}S.tab=t.dataset.tab;S.open=null;draft=null;draftPic=null;draftBanner=null;draftPrefs=null;S.more=1;render();scrollTo(0,0);return}
   if('customize' in t.dataset){startEdit();return}
-  if(t.dataset.copy||t.dataset.copyEl){const v=t.dataset.copy||$('#'+t.dataset.copyEl).value;try{await navigator.clipboard.writeText(v);t.textContent='✅ Copied'}catch{note('Press and hold the text to copy it.')}return}
+  if('qshide' in t.dataset){store.set('gh_qs_hide','1');render();return}
+  if(t.dataset.copy||t.dataset.copyEl){store.set('gh_shared','1');const v=t.dataset.copy||$('#'+t.dataset.copyEl).value;try{await navigator.clipboard.writeText(v);t.textContent='✅ Copied'}catch{note('Press and hold the text to copy it.')}return}
   if(t.dataset.mode!==undefined){store.set('gh_mode',t.dataset.mode);render();return}
   if(t.dataset.go){S.tab=t.dataset.go;render();return}
   if(t.dataset.new){compose(t.dataset.new,t.dataset.prompt?todaysPrompt():'');return}
@@ -631,6 +672,14 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     else if(t.dataset.hcmv){const col=L.home.find(c=>c.k===t.dataset.hcmv).side,same=L.home.filter(c=>c.side===col),i=same.findIndex(c=>c.k===t.dataset.hcmv),j=i+(+t.dataset.d);if(j>=0&&j<same.length){const a=L.home.indexOf(same[i]),b=L.home.indexOf(same[j]);[L.home[a],L.home[b]]=[L.home[b],L.home[a]]}}
     else if(t.dataset.hcside){const c=L.home.find(c=>c.k===t.dataset.hcside);c.side=!c.side}
     else if(t.dataset.hcshow){const c=L.home.find(c=>c.k===t.dataset.hcshow);c.show=!c.show}
+    else if(t.dataset.shapeK)L[t.dataset.shapeK]=t.dataset.shapeV;
+    else if('lkadd' in t.dataset)L.links.push({emoji:'🔗',label:'',url:''});
+    else if(t.dataset.lkrm!==undefined)L.links.splice(+t.dataset.lkrm,1);
+    else if('svsave' in t.dataset){const n=($('#svName')?.value||'').trim()||('Look '+(L.saved.length+1));L.saved.push({name:n,at:Date.now(),look:lookSnapshot(L)});note('💾 Saved "'+n+'". Tap Save for everyone to keep it.')}
+    else if(t.dataset.svuse!==undefined){const x=L.saved[+t.dataset.svuse];if(x){const keep=L.saved;Object.assign(L,fillLook(x.look));L.saved=keep}}
+    else if(t.dataset.svrm!==undefined){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Sure?';return}L.saved.splice(+t.dataset.svrm,1)}
+    else if('lkcopy' in t.dataset){const code='GHLOOK:'+btoa(unescape(encodeURIComponent(JSON.stringify(lookSnapshot(L)))));try{await navigator.clipboard.writeText(code);t.textContent='✅ Copied'}catch{$('#lkPaste').value=code;note('Press and hold the code to copy it.')}return}
+    else if('lkpaste' in t.dataset){try{const raw=($('#lkPaste').value||'').trim().replace(/^GHLOOK:/,'');const o=JSON.parse(decodeURIComponent(escape(atob(raw))));const keep=L.saved;Object.assign(L,fillLook(o));L.saved=keep;note('📥 Look loaded. Tap Save for everyone to keep it.')}catch{note('That code did not work. Copy it again and paste the whole thing.');return}}
     else if(t.dataset.qmode)L.quoteMode=t.dataset.qmode;
     else if(t.dataset.pmode)L.promptMode=t.dataset.pmode;
     else if('qstart' in t.dataset)L.quotes=[...QUOTES];
@@ -689,6 +738,12 @@ document.addEventListener('input',e=>{const el=e.target;
     else if(el.id==='lkTitle'){draftRules.title=el.value;$('#hubTitleText').textContent=el.value}
     else if(el.id==='lkTag'){draftRules.tagline=el.value;$('#hubTag').textContent=el.value}
     else if(el.dataset.inline==='announce')L.announce=el.textContent;
+    else if(el.dataset.inline==='welcome')L.welcome=el.textContent;
+    else if(el.id==='lkWelcome'){L.welcome=el.value;re=true}
+    else if(el.id==='lkGate')L.gateMsg=el.value;
+    else if(el.dataset.lkemo!==undefined){L.links[+el.dataset.lkemo].emoji=el.value;re=true}
+    else if(el.dataset.lklabel!==undefined){L.links[+el.dataset.lklabel].label=el.value;re=true}
+    else if(el.dataset.lkurl!==undefined){L.links[+el.dataset.lkurl].url=el.value.trim();re=true}
     else if(el.dataset.inline==='cdName')L.countdown.name=el.value;
     else if(el.dataset.inline==='cdDate'){L.countdown.date=el.value;re=true}
     else if(el.dataset.lookcol){L[el.dataset.lookcol]=el.value;L.pack=''}

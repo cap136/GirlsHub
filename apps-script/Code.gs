@@ -1,5 +1,5 @@
 /**
- * Girls Hub — Apps Script backend (v2.2, 2026-12-09)
+ * Girls Hub — Apps Script backend (v2.3, 2026-12-09)
  * Bound to a Google Sheet. The GitHub page talks to this through the web app URL.
  *
  * SETUP
@@ -83,7 +83,12 @@ function doPost(e) {
     lock.waitLock(20000);
     ensureCols_();
     const b = JSON.parse(e.postData.contents || '{}');
-    if (b.action === 'hello') { const s = getSettings_(); return json_({ ok: true, title: s.title || 'Girls Hub', needsCode: !!String(s.joinCode || '').trim() }); }
+    if (b.action === 'hello') {
+      const s = getSettings_(), L = parse_(s.look, {}), pub = {};
+      /* only the parts of the look the sign-in screen needs */
+      ['theme', 'acc', 'bg', 'ink', 'hink', 'font', 'header', 'headerPhoto', 'wall', 'wallPhoto', 'logo', 'logoPhoto', 'gateMsg', 'shape', 'lines', 'size', 'headAlign', 'headSize'].forEach(k => { if (L[k] !== undefined) pub[k] = L[k]; });
+      return json_({ ok: true, title: s.title || 'Girls Hub', tagline: s.tagline || '', needsCode: !!String(s.joinCode || '').trim(), look: pub });
+    }
     if (b.action === 'login') return json_(login_(b));
     if (b.action === 'join') return json_(join_(b));
     const me = memberByToken_(b.token);

@@ -178,3 +178,28 @@ body.edon .hc{outline:3px dashed color-mix(in srgb,var(--acc) 55%,transparent);o
 .ghost{border:3px dashed var(--line);border-radius:22px;padding:22px;text-align:center;color:var(--mute)}
 [contenteditable=plaintext-only]:focus,[contenteditable=true]:focus{outline:3px solid var(--yel);border-radius:6px}
 @media(max-width:760px){body.edon main{padding-right:0;padding-bottom:62vh}.panel{top:auto;width:100%;height:58vh;border-left:0;border-top:3px solid var(--ink);border-radius:22px 22px 0 0}}
+
+/* ===== v2.5: more look options (Customize → 🎨 Look → Shape and size) ===== */
+[data-shape=soft] .card,[data-shape=soft] .box,[data-shape=soft] .page,[data-shape=soft] dialog,[data-shape=soft] .cover,[data-shape=soft] .photo,[data-shape=soft] .media video{border-radius:12px}
+[data-shape=soft] .btn,[data-shape=soft] .inp,[data-shape=soft] .f input,[data-shape=soft] .f textarea,[data-shape=soft] .f select,[data-shape=soft] .tabs,[data-shape=soft] .tabs button,[data-shape=soft] .seg,[data-shape=soft] .seg button,[data-shape=soft] .letter,[data-shape=soft] .pick button,[data-shape=soft] .opt{border-radius:8px}
+[data-shape=square] .card,[data-shape=square] .box,[data-shape=square] .page,[data-shape=square] dialog,[data-shape=square] .cover,[data-shape=square] .photo,[data-shape=square] .media video,[data-shape=square] .btn,[data-shape=square] .inp,[data-shape=square] .f input,[data-shape=square] .f textarea,[data-shape=square] .f select,[data-shape=square] .tabs,[data-shape=square] .tabs button,[data-shape=square] .seg,[data-shape=square] .seg button,[data-shape=square] .letter,[data-shape=square] .pick button,[data-shape=square] .opt,[data-shape=square] .chip,[data-shape=square] .reacts button{border-radius:3px}
+[data-lines=thin] .card,[data-lines=thin] .box,[data-lines=thin] .page,[data-lines=thin] .cover,[data-lines=thin] dialog{border-width:1.5px;box-shadow:0 3px 14px #00000014}
+[data-lines=thin] .btn{border-width:1.5px}[data-lines=thin] .banner{border-bottom-width:1.5px}[data-lines=thin] .tabs button[aria-selected=true],[data-lines=thin] .seg button[aria-pressed=true]{box-shadow:0 1px 0 1px var(--ink)}
+[data-lines=none] .card,[data-lines=none] .box,[data-lines=none] .page,[data-lines=none] .cover,[data-lines=none] dialog{border-color:transparent;box-shadow:0 6px 22px #0000001a}
+[data-lines=none] .btn{border-color:transparent;box-shadow:0 2px 6px #00000014}[data-lines=none] .banner{border-bottom-color:transparent}[data-lines=none] .av{border-color:var(--card)}
+[data-lines=none] .tabs button[aria-selected=true],[data-lines=none] .seg button[aria-pressed=true]{box-shadow:0 2px 8px #0000001f}
+[data-size=small] #view,[data-size=small] .top{zoom:.9}
+[data-size=big] #view,[data-size=big] .top{zoom:1.15}
+[data-head=center] .cover{flex-direction:column;text-align:center;justify-content:center}
+[data-head=center] .cover h1{justify-content:center}
+[data-headsize=tall] .cover{padding:56px 28px;min-height:230px}
+[data-headsize=short] .cover{padding:12px 18px}[data-headsize=short] .cover h1{font-size:clamp(24px,3.4vw,34px)}[data-headsize=short] .cover p{font-size:15px}
+.shapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.shapes button{border:2px solid var(--line);background:var(--card);border-radius:12px;padding:8px 4px;font-weight:900;font-size:13px;min-height:58px;display:grid;justify-items:center;gap:4px}
+.shapes button[aria-pressed=true]{border-color:var(--ink);background:var(--yel);color:#1d1626}
+.shapes i{display:block;width:34px;height:18px;background:var(--card);border:2px solid #1d1626}
+/* quick start checklist */
+.todo{display:grid;gap:6px}
+.todo .row{border:2px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--card)}
+.todo .ok{opacity:.65;text-decoration:line-through}
+.links{display:flex;gap:8px;flex-wrap:wrap}

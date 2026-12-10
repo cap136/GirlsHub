@@ -9,7 +9,7 @@ A shared hub where invited people write letters to each other, post photos, reac
 ## Files
 
 - `index.html`: the hub members use.
-- `admin.html`: the admin page (People and join requests, Approvals, Hub preview with ✏️ Customize, Hub rules, Share links). Only owners and grown-ups can use it.
+- `admin.html`: the admin page. ⭐ Quick start checklist, 👥 People and join requests, ⏳ Approvals, 🎨 Design (opens ✏️ Customize: look, 🔷 shape and size, layout, 👋 Welcome and 🔗 Links cards, 🚪 sign-in message, stickers, packs, 💾 saved looks, 📋 look codes), 📋 Hub rules, 🔗 Share links. Only owners and grown-ups can use it.
 - `hub.js` and `hub.css`: the code and styles both pages share.
 - `config.js`: this copy's settings (the web app link, and the member, main and admin links).
 - `apps-script/Code.gs`: the Google Sheet side.
