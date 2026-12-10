@@ -1,5 +1,5 @@
 /**
- * Girls Hub — Apps Script backend (v2.0, 2026-12-09)
+ * Girls Hub — Apps Script backend (v2.1, 2026-12-09)
  * Bound to a Google Sheet. The GitHub page talks to this through the web app URL.
  *
  * SETUP
@@ -23,7 +23,7 @@ function book_() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : Spreads
 
 const TABS = {
   Settings: ['Key', 'Value'],
-  Members: ['Id', 'Name', 'PIN', 'Role', 'Color', 'Pattern', 'Stickers', 'Mood', 'Bio', 'PhotoId', 'Token', 'Joined', 'Status', 'MustChange', 'Note', 'BannerId', 'Font', 'Faves'],
+  Members: ['Id', 'Name', 'PIN', 'Role', 'Color', 'Pattern', 'Stickers', 'Mood', 'Bio', 'PhotoId', 'Token', 'Joined', 'Status', 'MustChange', 'Note', 'BannerId', 'Font', 'Faves', 'Prefs'],
   Posts: ['Id', 'UserId', 'Kind', 'To', 'Title', 'Text', 'PhotoId', 'Ts', 'Status', 'Paper', 'PostStickers'],
   Comments: ['Id', 'PostId', 'UserId', 'Text', 'Ts'],
   Reactions: ['Id', 'PostId', 'UserId', 'Reaction']
@@ -102,6 +102,7 @@ function doPost(e) {
       approveMember: () => { need_(admin); return approveMember_(b); },
       resetPin: () => { need_(admin); return resetPin_(b); },
       changePin: () => changePin_(me, b),
+      prefs: () => { const j = JSON.stringify(b.prefs && typeof b.prefs === 'object' ? b.prefs : {}); if (j.length > 4000) return { ok: false, error: 'Those settings are too big to save.' }; update_('Members', me.Id, { Prefs: j }); return { ok: true }; },
       upload: () => { need_(admin); if (!b.photo) return { ok: false, error: 'Pick a picture.' }; return { ok: true, photoId: savePhoto_(b.photo, b.what === 'sticker' ? 'sticker' : 'hub look') }; },
       removeMember: () => { need_(admin); need_(b.id !== me.Id); purgeMember_(b.id); return { ok: true }; },
       leave: () => leave_(me)
@@ -176,7 +177,7 @@ function load_(me, admin) {
   return {
     ok: true,
     settings: { title: s.title, tagline: s.tagline, version: s.version || 'friends', approval: String(s.approval) === 'true', f: f, look: parse_(s.look, {}), joinCode: admin ? String(s.joinCode || '') : undefined },
-    me: { id: me.Id, name: me.Name, role: me.Role, mustChange: isTrue_(me.MustChange) },
+    me: { id: me.Id, name: me.Name, role: me.Role, mustChange: isTrue_(me.MustChange), prefs: parse_(me.Prefs, {}) },
     members: table_('Members').filter(m => admin || m.Status !== 'pending').map(m => ({
       id: m.Id, name: m.Name, role: m.Role, color: m.Color || '#ff4f8b', pattern: m.Pattern || 'plain',
       stickers: String(m.Stickers || '').split(',').filter(String), mood: m.Mood, bio: m.Bio, photoId: m.PhotoId,

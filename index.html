@@ -91,6 +91,19 @@ main{padding:18px 0 90px}
 .seg button{flex:1 1 auto;border:0;background:transparent;border-radius:10px;padding:7px 12px;min-height:40px;font-weight:900}
 .seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 0 2px var(--ink)}
 .hl{background:#fff4c2;color:#3a2a00}
+.newchip{background:var(--yel);color:#1d1626;border-color:var(--ink)}
+.compact .photo{max-height:240px}
+.compact .txt{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.compact h3{font-size:18px}
+.compact.card{padding:14px}
+details.cmts>summary{cursor:pointer;font-weight:900;list-style:none}
+details.cmts>summary::-webkit-details-marker{display:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:2px solid var(--line);background:var(--card);border-radius:99px;padding:5px 12px;min-height:40px;font-weight:900;display:inline-flex;gap:6px;align-items:center}
+.chips button[aria-pressed=true]{border-color:var(--ink);background:var(--yel);color:#1d1626}
+.chips .av{width:26px;height:26px;font-size:12px}
+.fq{display:grid;gap:6px}
+.fq>b{font-size:15px}
 .big-num{font:600 clamp(44px,6vw,60px)/1 var(--fh),sans-serif;color:var(--acc)}
 .faves{display:grid;gap:4px;margin:6px 0 0;padding:0;list-style:none}
 .faves b{margin-right:6px}
@@ -261,7 +274,22 @@ const DEF={title:'Girls Hub',tagline:'Letters, pictures and pages for each other
 let API=API_URL||store.get('gh_api'),TOKEN=store.get('gh_token');
 const S={demo:!API,me:{id:'demo-me',name:'You',role:'owner'},set:clone(DEF),members:[],posts:[],comments:[],reacts:[],tab:'home',filter:'all',open:null,sub:'people',edit:false,ptab:'look'};
 const admin=()=>S.me.role==='owner'||S.me.role==='grownup';
-let draftLook=null,draftRules=null;
+let draftLook=null,draftRules=null,draftPrefs=null;
+/* each person's own home feed settings (My page → 🏠 My home feed), saved to their account */
+const PREF_DEF={start:'home',letters:true,photos:true,mine:true,from:[],toMe:false,order:'new',count:20,view:'full',comments:'open',newBadge:true,hide:[]};
+const prefs=()=>({...PREF_DEF,...(S.me.prefs||{}),...(draftPrefs||{})});
+const savedPrefs=()=>({...PREF_DEF,...(S.me.prefs||{})});
+const prevSeen=+store.get('gh_seen')||0;let landed=false;
+function myFeed(P=prefs()){const me=S.me.id,ppl=P.from||[];
+  let l=S.posts.filter(p=>{
+    if(p.kind==='letter'&&!P.letters)return false;
+    if(p.kind==='photo'&&!P.photos)return false;
+    if(p.uid===me)return P.mine;
+    if(ppl.length&&!ppl.includes(p.uid))return false;
+    if(P.toMe&&p.kind==='letter'&&p.to&&p.to!=='all'&&p.to!==me)return false;
+    return true});
+  l=l.sort((a,b)=>P.order==='old'?a.ts-b.ts:b.ts-a.ts);return l}
+const isNew=p=>prefs().newBadge&&prevSeen&&p.ts>prevSeen&&p.uid!==S.me.id;
 
 /* ---------- sample data (demo only) ---------- */
 const now=Date.now(),h=36e5;
@@ -278,6 +306,7 @@ function loadDemo(){
   S.comments=[{id:'c1',postId:'p2',uid:'m1',text:'So pretty!!',ts:now-4*h}];
   S.reacts=[{id:'p2__m1',postId:'p2',uid:'m1',r:'heart'},{id:'p3__m2',postId:'p3',uid:'m2',r:'flower'}];
   S.set.look={announce:'Sleepover at Maya\'s on Friday!',countdown:{name:'Summer break',date:''}};
+  S.me.prefs={};
 }
 
 /* ---------- looks ---------- */
@@ -350,9 +379,11 @@ async function api(action,data={}){
   const j=await r.json();
   if(!j.ok){if(j.signin){TOKEN='';store.set('gh_token','');gate('login')}throw new Error(j.error||'Something went wrong')}
   return j}
-function take(j){if(!j.settings)return;S.set={...clone(DEF),...j.settings,look:j.settings.look||{},f:{...DEF.f,...(j.settings.f||{})}};S.me=j.me;S.members=j.members||[];S.posts=j.posts||[];S.comments=j.comments||[];S.reacts=j.reacts||[];if(j.pinFor)S.pinFor=j.pinFor;render();if(S.me?.mustChange)gate('newpin')}
+function take(j){if(!j.settings)return;S.set={...clone(DEF),...j.settings,look:j.settings.look||{},f:{...DEF.f,...(j.settings.f||{})}};S.me=j.me;S.members=j.members||[];S.posts=j.posts||[];S.comments=j.comments||[];S.reacts=j.reacts||[];if(j.pinFor)S.pinFor=j.pinFor;
+  if(!landed){landed=true;const st=savedPrefs().start;if(st&&(st==='home'||st==='mine'||S.set.f[st]))S.tab=st;store.set('gh_seen',String(Date.now()))}
+  render();if(S.me?.mustChange)gate('newpin')}
 async function act(action,data,demoFn){if(S.demo){demoFn&&demoFn();render();return}take(await api(action,data))}
-async function refresh(){if(S.demo||!TOKEN||document.hidden||$('#dlg').open||draft||S.edit)return;try{take(await api('load'))}catch{}}
+async function refresh(){if(S.demo||!TOKEN||document.hidden||$('#dlg').open||draft||draftPrefs||S.edit)return;try{take(await api('load'))}catch{}}
 
 /* ---------- gate (setup, sign in, ask to join, new PIN) ---------- */
 function hello(j){S.set.title=j.title||S.set.title;S.needsCode=!!j.needsCode}
@@ -407,14 +438,16 @@ function postCard(p){
   const to=p.kind==='letter'?(p.to&&p.to!=='all'?` to <b>${esc(name(p.to))}</b>`:' to everyone'):'';
   const src=imgSrc(p),st=(p.stickers||[]).filter(x=>allStickers().includes(x));
   const paper=PAPERS.some(x=>x[0]===p.paper)?p.paper:'lined';
-  return `<article class="card post" data-id="${esc(p.id)}">${st.length?`<div class="post-stk">${st.map(x=>stk(x,40)).join('')}</div>`:''}
+  const P=prefs(),compact=P.view==='compact';
+  return `<article class="card post${compact?' compact':''}" data-id="${esc(p.id)}">${st.length?`<div class="post-stk">${st.map(x=>stk(x,40)).join('')}</div>`:''}
    <div class="post-h">${av(p.uid)}<div><b>${esc(name(p.uid))}</b><span class="note">${to} · ${ago(p.ts)}</span></div>
-    <span style="margin-left:auto" class="row">${p.status==='pending'?'<span class="chip pend">⏳ Waiting for approval</span>':''}<span class="chip">${p.kind==='photo'?'📸 Photo':'💌 '+esc(cap(W()))}</span></span></div>
+    <span style="margin-left:auto" class="row">${isNew(p)?'<span class="chip newchip">✨ New</span>':''}${p.status==='pending'?'<span class="chip pend">⏳ Waiting for approval</span>':''}<span class="chip">${p.kind==='photo'?'📸 Photo':'💌 '+esc(cap(W()))}</span></span></div>
    ${src?`<img class="photo" src="${esc(src)}" alt="${esc(p.title||'Shared photo')}" loading="lazy" referrerpolicy="no-referrer">`:''}
    <div class="${p.kind==='letter'?'letter paper-'+paper:''}" style="--c:${safeColor(pr.color)};${p.kind==='letter'?fontCss(pr.font):''}">${p.title?`<h3>${esc(p.title)}</h3>`:''}<div class="txt">${esc(p.text)}</div></div>
    ${f.reactions?`<div class="reacts">${L.reacts.map(r=>{const n=rs.filter(x=>x.r===r).length;return`<button data-react="${esc(r)}" aria-pressed="${myR?.r===r}" aria-label="${esc(stName(r))} reaction, ${n}">${stk(r,22)}${n||''}</button>`}).join('')}</div>`:''}
-   ${f.comments?`<div class="cmts">${cs.map(c=>`<div class="cmt"><b>${esc(name(c.uid))}</b>${esc(c.text)}</div>`).join('')}
-     <form class="cform" data-cmt><input name="t" maxlength="300" placeholder="Write a nice reply…" aria-label="Reply"><button class="btn sm pri">Send</button></form></div>`:''}
+   ${f.comments?(()=>{const inner=`${cs.map(c=>`<div class="cmt"><b>${esc(name(c.uid))}</b>${esc(c.text)}</div>`).join('')}
+     <form class="cform" data-cmt><input name="t" maxlength="300" placeholder="Write a nice reply…" aria-label="Reply"><button class="btn sm pri">Send</button></form>`;
+     return P.comments==='closed'?`<details class="cmts"><summary>💬 ${cs.length?cs.length+' repl'+(cs.length>1?'ies':'y'):'Reply'}</summary><div class="stack-v" style="gap:6px;margin-top:8px">${inner}</div></details>`:`<div class="cmts">${inner}</div>`})():''}
    <div class="row acts">${admin()&&p.status==='pending'?'<button class="btn sm mint" data-approve>✅ Approve</button>':''}${p.kind==='letter'?'<button class="btn sm gh" data-print>🖨️ Print</button>':''}${(mine||admin())?'<button class="btn sm gh" data-del>🗑️ Remove</button>':''}</div>
   </article>`}
 const empty=(icon,msg)=>`<div class="card empty">${stk(icon,48)}<p>${msg}</p></div>`;
@@ -436,12 +469,16 @@ function homeCard(k){const L=look(),f=S.set.f,ed=S.edit;
     if(ed)return `<div class="card"><h2>⏳ Countdown</h2><div class="row"><input class="inp" style="flex:2" data-inline="cdName" maxlength="40" value="${esc(L.countdown.name)}" placeholder="Summer break" aria-label="Counting down to"><input class="inp" style="flex:1" type="date" data-inline="cdDate" value="${esc(L.countdown.date)}" aria-label="Date"></div>${n!==null&&n>=0&&L.countdown.name.trim()?`<p style="margin:10px 0 0;text-align:center"><span class="big-num">${n===0?'Today!':n}</span></p>`:'<p class="note" style="margin:8px 0 0">Add a name and a date to show it.</p>'}</div>`;
     if(n===null||n<0||!L.countdown.name.trim())return'';
     return `<div class="card" style="text-align:center"><div class="big-num">${n===0?'Today!':n}</div><p style="margin:6px 0 0">${n===0?'':n===1?'day until ':'days until '}<b>${esc(L.countdown.name)}</b></p></div>`}
-  if(k==='feed')return feed(S.posts);
+  if(k==='feed'){if(ed)return feed(S.posts.slice(0,2));const P=prefs(),all=myFeed(P),n=P.count==='all'?all.length:(+P.count||20)*(S.more||1),nw=all.filter(isNew).length,filtered=all.length!==S.posts.length;
+    const head=`<div class="row" style="justify-content:space-between"><span class="note">${nw?`<span class="chip newchip">✨ ${nw} new since your last visit</span> `:''}${filtered?'Showing your feed choices.':''}</span><button class="btn sm gh" data-myfeed>🏠 My feed settings</button></div>`;
+    return head+(all.length?all.slice(0,n).map(postCard).join('')+(all.length>n?`<button class="btn" data-more style="justify-self:center">⬇️ Show ${Math.min(P.count==='all'?0:+P.count||20,all.length-n)} more</button>`:''):empty('sparkle',filtered?'Nothing matches your feed choices yet. Change them on My page.':'Nothing here yet. Be the first to share something!'))}
   if(k==='who')return `<div class="card"><h2>👋 Who's here</h2><div class="stack-v" style="gap:10px">${people().map(m=>`<button class="row" data-person="${esc(m.id)}" style="border:0;background:none;padding:0;text-align:left;color:inherit">${av(m.id)}<span><b>${esc(m.name)}</b><br><span class="note">${esc(m.mood||'')}</span></span></button>`).join('')}</div></div>`;
   if(k==='about'){const v=VERSIONS[rules().version]||VERSIONS.friends;return `<div class="card"><h2>${v.e} ${esc(v.name)} hub</h2><p class="note" style="margin:0">${esc(v.d)}</p></div>`}
   return ''}
-function wrapCard(c,i,arr){const k=c.k,html=homeCard(k),ed=S.edit;
-  if(!ed)return c.show?html:'';
+function wrapCard(c,i,arr){const k=c.k,ed=S.edit;
+  if(!ed&&(!c.show||(prefs().hide||[]).includes(k)))return '';
+  const html=homeCard(k);
+  if(!ed)return html;
   const bar=`<div class="hc-bar"><b>${HOMECARDS[k][0]} ${HOMECARDS[k][1]}</b><button data-hcmv="${k}" data-d="-1" aria-label="Move up">↑</button><button data-hcmv="${k}" data-d="1" aria-label="Move down">↓</button><button data-hcside="${k}" aria-label="Move to the ${c.side?'main':'side'} column">${c.side?'⇠':'⇢'}</button><button data-hcshow="${k}" aria-label="${c.show?'Hide':'Show'} this card">${c.show?'👁️':'🙈'}</button></div>`;
   return `<div class="hc ${c.show?'':'off'}">${bar}${html||ghost(k,'Nothing to show yet.')}</div>`}
 function vHome(){
@@ -475,7 +512,7 @@ function vMine(){
   if(!draft){const p=prof(S.me.id);const fv=[...(p.faves||[])];while(fv.length<3)fv.push({label:'',value:''});
     draft={color:p.color,pattern:p.pattern,stickers:[...(p.stickers||[])],mood:p.mood||'',bio:p.bio||'',font:p.font||'',faves:fv.slice(0,3).map(x=>({label:x.label||'',value:x.value||''})),noBanner:false}}
   const d=draft;
-  return `<div class="grid"><div class="card form">
+  return `<div class="grid"><div class="stack-v">${feedCard()}<div class="card form">
    <h2>🎨 Decorate my page</h2>
    <div><b>Colour</b><div class="swatches" style="margin-top:6px">${COLORS.map(c=>`<button type="button" data-color="${c}" aria-label="Colour ${c}" aria-pressed="${d.color===c}" style="background:${c}"></button>`).join('')}</div></div>
    <div><b>Banner</b><div class="pick" style="margin-top:6px">${PATTERNS.map(p=>`<button type="button" data-pat="${p}" aria-pressed="${d.pattern===p}" aria-label="${p} banner"><span class="pat" style="background-color:${safeColor(d.color)};${pattern(p)}"></span></button>`).join('')}</div></div>
@@ -487,7 +524,7 @@ function vMine(){
    <div><b>⭐ My favourites</b> <span class="note">(show up on your page)</span><div class="stack-v" style="gap:8px;margin-top:6px">${d.faves.map((x,i)=>`<div class="row"><input class="inp" data-fl="${i}" maxlength="24" value="${esc(x.label)}" placeholder="${['Favourite colour','Favourite food','Favourite song'][i]}" style="flex:1"><input class="inp" data-fv="${i}" maxlength="60" value="${esc(x.value)}" placeholder="${['Purple','Tacos','Anything by…'][i]}" style="flex:2"></div>`).join('')}</div></div>
    <label class="f">📷 Profile picture <input id="dPic" type="file" accept="image/*"></label>
    <div class="row"><button class="btn pri" id="saveMine">💾 Save my page</button><button class="btn" id="undoMine">↺ Undo changes</button><span class="note" id="mineMsg"></span></div>
-  </div><aside class="stack-v"><b>👀 Preview</b><div id="prev">${previewCard()}</div>
+  </div></div><aside class="stack-v"><b>👀 Preview</b><div id="prev">${previewCard()}</div>
    <div class="card form"><h2>🌗 How I see the hub</h2><p class="note" style="margin:0">Only changes this device.</p>
     <div class="seg" style="margin:0">${[['','📱 Match my device'],['light','☀️ Light'],['dark','🌙 Dark']].map(([k,l])=>`<button data-mode="${k}" aria-pressed="${(store.get('gh_mode')||'')===k}">${l}</button>`).join('')}</div>${THEMES[look().theme]?.dark?'<p class="note" style="margin:0">This hub uses a dark theme, so it stays dark.</p>':''}</div>
    <div class="card form"><h2>🔑 Change my PIN</h2>
@@ -498,6 +535,26 @@ function vMine(){
     <p class="note" style="margin:0">This deletes your page and everything you shared: your ${esc(W())}s, photos, comments and reactions, plus the replies and reactions on your posts. It can't be undone. ${cap(W())}s other people wrote to you stay, since they're theirs.</p>
     <label class="opt"><input type="checkbox" id="leaveOk"><span>I understand everything I posted will be deleted.</span></label>
     <div class="row"><button class="btn" id="leaveHub" style="border-color:#c2185b;color:#c2185b">Leave and delete my things</button><span class="note" id="leaveMsg"></span></div></div></aside></div>`}
+
+/* ---------- 🏠 My home feed (master settings for what I land on and see) ---------- */
+function feedCard(){if(!draftPrefs)draftPrefs=clone(savedPrefs());const P=draftPrefs,L=look();
+  const tb=(k,on,label)=>`<button type="button" data-fp="${k}" aria-pressed="${!!on}">${label}</button>`;
+  const opt=(k,val,label)=>`<button type="button" data-fpv="${k}" data-v="${val}" aria-pressed="${String(P[k])===String(val)}">${label}</button>`;
+  const others=people().filter(m=>m.id!==S.me.id),cards=L.home.filter(c=>c.show);
+  const count=myFeed(P).length,dirtyP=JSON.stringify(P)!==JSON.stringify(savedPrefs());
+  return `<div class="card form" id="feedCard"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🏠 My home feed</h2><span class="chip">Just for me</span></div>
+   <p class="note" style="margin:0">Your master settings for the page you land on and what your feed shows. They follow you to any device.</p>
+   <div class="fq"><b>🚪 Open the hub on</b><div class="seg" style="margin:0">${L.tabs.filter(t=>tabOn(t.k)).map(t=>opt('start',t.k,`${esc(t.emoji||'')} ${esc(t.label)}`)).join('')}</div></div>
+   <div class="fq"><b>📰 Show in my feed</b><div class="chips">${tb('letters',P.letters,`💌 ${esc(cap(W()))}s`)}${tb('photos',P.photos,'📸 Photos')}${tb('mine',P.mine,'🙋 My own posts')}${tb('toMe',!P.toMe,`📮 ${esc(cap(W()))}s to other people`)}</div></div>
+   <div class="fq"><b>👥 From</b><div class="chips"><button type="button" data-fall aria-pressed="${!P.from.length}">🌍 Everyone</button>${others.map(m=>`<button type="button" data-fwho="${esc(m.id)}" aria-pressed="${P.from.includes(m.id)}">${av(m.id)}${esc(m.name)}</button>`).join('')}</div>${P.from.length?'<span class="note">Only the people you picked (and you, if My own posts is on).</span>':''}</div>
+   <div class="fq"><b>↕️ Order</b><div class="seg" style="margin:0">${opt('order','new','🆕 Newest first')}${opt('order','old','📜 Oldest first')}</div></div>
+   <div class="fq"><b>🔢 How many at a time</b><div class="seg" style="margin:0">${[10,20,50,'all'].map(n=>opt('count',n,n==='all'?'All':n)).join('')}</div></div>
+   <div class="fq"><b>🗂️ How posts look</b><div class="seg" style="margin:0">${opt('view','full','🖼️ Full')}${opt('view','compact','📋 Compact')}</div></div>
+   <div class="fq"><b>💬 Replies</b><div class="seg" style="margin:0">${opt('comments','open','Show them')}${opt('comments','closed','Tuck them away')}</div></div>
+   <div class="fq"><b>✨ New since my last visit</b><div class="seg" style="margin:0">${opt('newBadge',true,'Mark them')}${opt('newBadge',false,"Don't mark")}</div></div>
+   ${cards.length?`<div class="fq"><b>🧩 Cards on my Home</b><div class="chips">${cards.map(c=>`<button type="button" data-fcard="${c.k}" aria-pressed="${!P.hide.includes(c.k)}">${HOMECARDS[c.k][0]} ${HOMECARDS[c.k][1]}</button>`).join('')}</div><span class="note">The hub owner picks which cards exist. You can hide any of them for yourself.</span></div>`:''}
+   <div class="hl" style="border-radius:14px;padding:10px 12px;border:2px solid var(--ink)">👀 With these settings your feed shows <b>${count}</b> post${count===1?'':'s'} right now.</div>
+   <div class="row"><button class="btn pri" id="saveFeed" ${dirtyP?'':'disabled'}>💾 Save my feed</button><button class="btn" id="undoFeed" ${dirtyP?'':'disabled'}>↺ Undo</button><button class="btn gh" id="defFeed">Hub defaults</button><span class="note" id="feedMsg"></span></div></div>`}
 
 /* ---------- settings ---------- */
 function vSettings(){
@@ -650,7 +707,7 @@ $('#composer').addEventListener('submit',async e=>{
 /* ---------- clicks ---------- */
 $('#editBtn').addEventListener('click',startEdit);
 document.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||t.closest('#gate')||t.closest('#composer'))return;
-  if(t.dataset.tab){S.tab=t.dataset.tab;S.open=null;draft=null;draftPic=null;draftBanner=null;render();scrollTo(0,0);return}
+  if(t.dataset.tab){S.tab=t.dataset.tab;S.open=null;draft=null;draftPic=null;draftBanner=null;draftPrefs=null;S.more=1;render();scrollTo(0,0);return}
   if(t.dataset.sub){S.sub=t.dataset.sub;render();return}
   if('customize' in t.dataset){startEdit();return}
   if(t.dataset.mode!==undefined){store.set('gh_mode',t.dataset.mode);render();return}
@@ -659,6 +716,20 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
   if(t.dataset.filter){S.filter=t.dataset.filter;render();return}
   if(t.dataset.person!==undefined){if(S.set.f.pages)S.tab='pages';S.open=t.dataset.person;render();scrollTo(0,0);return}
   if('back' in t.dataset){S.open=null;render();return}
+  if(draftPrefs&&S.tab==='mine'){const P=draftPrefs;let hit=true;
+    if(t.dataset.fp){const k=t.dataset.fp;P[k]=!P[k]}
+    else if(t.dataset.fpv){const k=t.dataset.fpv,v=t.dataset.v;P[k]=v==='true'?true:v==='false'?false:(k==='count'&&v!=='all'?+v:v)}
+    else if('fall' in t.dataset)P.from=[];
+    else if(t.dataset.fwho){const id=t.dataset.fwho;P.from=P.from.includes(id)?P.from.filter(x=>x!==id):[...P.from,id]}
+    else if(t.dataset.fcard){const k=t.dataset.fcard;P.hide=P.hide.includes(k)?P.hide.filter(x=>x!==k):[...P.hide,k]}
+    else if(t.id==='undoFeed')draftPrefs=clone(savedPrefs());
+    else if(t.id==='defFeed')draftPrefs=clone(PREF_DEF);
+    else if(t.id==='saveFeed'){const np=clone(draftPrefs);t.disabled=true;t.textContent='Saving…';
+      try{await act('prefs',{prefs:np},()=>{S.me.prefs=np});draftPrefs=clone(savedPrefs());note('🏠 Your feed settings are saved.')}catch(err){note('That did not save: '+err.message)}}
+    else hit=false;
+    if(hit){const y=scrollY;$('#feedCard').outerHTML=feedCard();scrollTo(0,y);return}}
+  if('myfeed' in t.dataset){S.tab='mine';render();setTimeout(()=>$('#feedCard')?.scrollIntoView({behavior:'smooth',block:'start'}),50);return}
+  if('more' in t.dataset){S.more=(S.more||1)+1;render();return}
   if(draft){if(t.dataset.color){draft.color=t.dataset.color;render();return}
     if(t.dataset.pat){draft.pattern=t.dataset.pat;render();return}
     if(t.dataset.pfont!==undefined){draft.font=t.dataset.pfont;render();return}

@@ -25,6 +25,7 @@ It looks and works like [Visuals Studio](https://cap136.github.io/VisualsStudio/
   - **📦 Packs**: ready-made starts (Girls' night, Little girls, Family, Book club, Sleepover, Visuals Studio).
   Nothing changes for anyone else until you tap **💾 Save for everyone**.
 - **⚙️ Settings**: People (join requests, PINs) and Hub rules (version, sections, join code, approvals).
+- **🏠 My home feed** (everyone, on My page): their own master settings for the hub: which tab it opens on, letters/photos/own posts, everyone or picked people, hide letters to other people, newest or oldest first, how many at a time, full or compact posts, replies shown or tucked away, ✨ New marks since their last visit, and which Home cards they see. Saved to their account, so it follows them to any device.
 - **My page** (everyone): colour, banner pattern or picture, stickers, page font, favourites, feeling, about me, profile picture, light or dark on their own device.
 - **Writing a letter**: pick the paper, add up to 3 stickers, or tap 💡 Need an idea? Letters have a 🖨️ Print button.
 
