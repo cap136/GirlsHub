@@ -6,6 +6,19 @@ A shared hub where invited people write letters to each other, post photos, reac
 - Data: a Google Sheet with the Apps Script in `apps-script/Code.gs`
 - Photos: saved to a "Girls Hub Photos" folder in Google Drive, shared by link only
 
+## Files
+
+- `index.html`: the hub members use.
+- `admin.html`: the admin page (People and join requests, Approvals, Hub preview with ✏️ Customize, Hub rules, Share links). Only owners and grown-ups can use it.
+- `hub.js` and `hub.css`: the code and styles both pages share.
+- `config.js`: this copy's settings (the web app link, and the member, main and admin links).
+- `apps-script/Code.gs`: the Google Sheet side.
+
+## Copies
+
+- **cap136/GirlsHub** (this one) is the main copy. New changes go here first.
+- **cap136/GirlsHub-share** is a frozen copy for members, with the same people and posts. It only gets updated when Caitlin asks.
+
 ## Setup
 
 1. Make a Google Sheet named **Girls Hub**. Open Extensions → Apps Script, paste in `apps-script/Code.gs`, and run `setup()` once.
