@@ -20,7 +20,7 @@ It looks and works like [Visuals Studio](https://cap136.github.io/VisualsStudio/
 
 - **✏️ Customize** (owner and grown-ups, top right): the page goes into tap-to-edit. Tap the hub name, tagline, announcement or countdown to change them right there. Each Home card gets a yellow bar to move it up or down, to the other column, or hide it. The side panel has:
   - **🎨 Look**: theme (Bubblegum, Studio, Lavender, Garden, Ocean, Sunshine, Sleepover), your own colours, font, header pattern or picture, logo, wallpaper, reaction stickers, 🎲 Surprise me.
-  - **🧩 Layout**: tab emojis, names and order, what a letter is called, Home cards, journal prompts.
+  - **🧩 Layout**: tab emojis, names and order, what a letter is called, Home cards, 🌟 Quote of the day and 💡 journal prompts (each can be a new one each day, a surprise every visit, or kept on the first one).
   - **🖼️ Stickers**: turn your own pictures into stickers for pages, posts and reactions.
   - **📦 Packs**: ready-made starts (Girls' night, Little girls, Family, Book club, Sleepover, Visuals Studio).
   Nothing changes for anyone else until you tap **💾 Save for everyone**.

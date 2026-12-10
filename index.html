@@ -248,7 +248,7 @@ const THEMES={
 };
 const NIGHT={bg1:'#1d1924',bg2:'#2a2233',card:'#25212c',ink:'#f4f0f7',mute:'#b8afc4',line:'#4a4256',soft:'#2f2a37'};
 const FONTS={playful:{n:'Playful',h:'Fredoka',b:'Nunito'},handwritten:{n:'Handwritten',h:'Patrick Hand',b:'Patrick Hand'},bubbly:{n:'Bubbly',h:'Baloo 2',b:'Baloo 2'},clean:{n:'Clean',h:'Inter',b:'Inter'},storybook:{n:'Storybook',h:'Lora',b:'Nunito'}};
-const HOMECARDS={share:['✍️','Share something'],announce:['📣','Announcement'],prompt:['💡','Journal prompt'],countdown:['⏳','Countdown'],feed:['📰','Newest posts'],who:['👋',"Who's here"],about:['ℹ️','About this hub']};
+const HOMECARDS={share:['✍️','Share something'],announce:['📣','Announcement'],quote:['🌟','Quote of the day'],prompt:['💡','Journal prompt'],countdown:['⏳','Countdown'],feed:['📰','Newest posts'],who:['👋',"Who's here"],about:['ℹ️','About this hub']};
 const TAB_DEF=[{k:'home',emoji:'🏠',label:'Home'},{k:'letters',emoji:'💌',label:'Letters'},{k:'photos',emoji:'📸',label:'Photos'},{k:'pages',emoji:'🎀',label:'Pages'},{k:'mine',emoji:'✨',label:'My page'}];
 const PROMPTS={
   girls:['What made you smile this week?','Tell us about something you are looking forward to.','What song is stuck in your head right now?','Describe your perfect cozy day.','What is something new you learned lately?','Who are you thankful for this week, and why?','If we could all go anywhere together, where would we go?'],
@@ -265,10 +265,19 @@ const PACKS={
   sleep:{e:'🌙',n:'Sleepover',d:'Dark and cozy, with handwritten notes.',version:'friends',look:{theme:'sleepover',font:'handwritten',header:'stars',wall:'stars',word:'note',reacts:['moon','star','heart','music'],tabs:{home:['🏠','Home'],letters:['🌙','Notes'],photos:['📸','Pics'],pages:['🛏️','Pages'],mine:['💤','Me']},prompts:PROMPTS.sleep}},
   studio:{e:'🎨',n:'Visuals Studio',d:'The Visuals Studio purple and yellow. Keeps your version and words.',version:null,look:{theme:'studio',font:'playful',header:'dots',wall:'plain',reacts:['heart','star','sparkle','rainbow']}}
 };
+/* starter quotes: all from books old enough to be free to share */
+const QUOTES=["Isn't it nice to think that tomorrow is a new day with no mistakes in it yet? — Anne of Green Gables",
+  "I'm not afraid of storms, for I'm learning how to sail my ship. — Louisa May Alcott, Little Women",
+  "There is no charm equal to tenderness of heart. — Jane Austen, Emma",
+  "Hope is the thing with feathers that perches in the soul. — Emily Dickinson",
+  "Kind hearts are the gardens, kind thoughts are the roots. — Henry Wadsworth Longfellow",
+  "Wherever you go, go with all your heart. — Confucius",
+  "We're all mad here. — Alice's Adventures in Wonderland"];
+const PICKS=[['daily','✨ A new one each day'],['visit','🎲 A surprise every visit'],['pin','📌 Keep the first one']];
 const LOOK_DEF={theme:'bubblegum',acc:'',bg:'',ink:'',hink:'',font:'playful',header:'dots',headerPhoto:'',wall:'plain',wallPhoto:'',logo:'',logoPhoto:'',pack:'',
   reacts:['heart','star','flower','sparkle'],word:'letter',stickers:[],tabs:clone(TAB_DEF),
-  home:[{k:'share',show:true,side:false},{k:'announce',show:true,side:false},{k:'prompt',show:true,side:false},{k:'feed',show:true,side:false},{k:'countdown',show:true,side:true},{k:'who',show:true,side:true},{k:'about',show:true,side:true}],
-  announce:'',countdown:{name:'',date:''},prompts:[...PROMPTS.girls]};
+  home:[{k:'share',show:true,side:false},{k:'announce',show:true,side:false},{k:'quote',show:true,side:false},{k:'prompt',show:true,side:false},{k:'feed',show:true,side:false},{k:'countdown',show:true,side:true},{k:'who',show:true,side:true},{k:'about',show:true,side:true}],
+  announce:'',countdown:{name:'',date:''},prompts:[...PROMPTS.girls],promptMode:'daily',quotes:[...QUOTES],quoteMode:'daily'};
 const DEF={title:'Girls Hub',tagline:'Letters, pictures and pages for each other',version:'friends',approval:false,look:{},f:{letters:true,photos:true,pages:true,comments:true,reactions:true,toOne:true}};
 
 let API=API_URL||store.get('gh_api'),TOKEN=store.get('gh_token');
@@ -315,13 +324,15 @@ function fillLook(l){const L={...clone(LOOK_DEF),...clone(l||{})};
   for(const t of TAB_DEF)if(!L.tabs.some(x=>x.k===t.k))L.tabs.push({...t});
   L.tabs=L.tabs.filter(t=>TAB_DEF.some(x=>x.k===t.k)).map(t=>({...TAB_DEF.find(x=>x.k===t.k),...t}));
   if(!Array.isArray(L.home))L.home=clone(LOOK_DEF.home);
-  for(const c of LOOK_DEF.home)if(!L.home.some(x=>x.k===c.k))L.home.push({...c,show:false});
+  for(const c of LOOK_DEF.home)if(!L.home.some(x=>x.k===c.k)){if(c.k==='quote'){const i=L.home.findIndex(x=>x.k==='announce');L.home.splice(i<0?0:i+1,0,{...c})}else L.home.push({...c,show:false})}
   L.home=L.home.filter(c=>HOMECARDS[c.k]);
   if(!Array.isArray(L.stickers))L.stickers=[];
   L.stickers=L.stickers.filter(x=>x&&x.key&&x.src);
   if(!Array.isArray(L.reacts)||!L.reacts.length)L.reacts=[...LOOK_DEF.reacts];
   L.reacts=L.reacts.filter(r=>allStickers(L).includes(r)).slice(0,6);if(!L.reacts.length)L.reacts=['heart'];
   if(!Array.isArray(L.prompts))L.prompts=[];
+  if(!Array.isArray(L.quotes))L.quotes=[...QUOTES];
+  if(!PICKS.some(x=>x[0]===L.quoteMode))L.quoteMode='daily';if(!PICKS.some(x=>x[0]===L.promptMode))L.promptMode='daily';
   L.countdown={name:'',date:'',...(L.countdown||{})};
   if(!THEMES[L.theme])L.theme='bubblegum';if(!FONTS[L.font])L.font='playful';
   return L}
@@ -454,7 +465,13 @@ const empty=(icon,msg)=>`<div class="card empty">${stk(icon,48)}<p>${msg}</p></d
 const feed=list=>list.length?list.map(postCard).join(''):empty('sparkle','Nothing here yet. Be the first to share something!');
 
 /* ---------- home ---------- */
-function todaysPrompt(){const ps=look().prompts.filter(x=>String(x).trim());if(!ps.length)return'';const d=new Date();return ps[(d.getFullYear()*372+d.getMonth()*31+d.getDate())%ps.length]}
+const visitSeed=Math.random();
+function pickOne(list,mode,salt){const ps=(list||[]).filter(x=>String(x).trim());if(!ps.length)return'';
+  if(mode==='pin')return ps[0];
+  if(mode==='visit')return ps[Math.floor(((visitSeed*9973+salt)%1)*ps.length)];
+  const d=new Date();return ps[(d.getFullYear()*372+d.getMonth()*31+d.getDate()+salt)%ps.length]}
+function todaysPrompt(){const L=look();return pickOne(L.prompts,L.promptMode,0)}
+function todaysQuote(){const L=look(),q=pickOne(L.quotes,L.quoteMode,3);const i=q.lastIndexOf(' — ');return i>0?{text:q.slice(0,i).trim(),who:q.slice(i+3).trim()}:{text:q.trim(),who:''}}
 function daysUntil(ds){if(!/^\d{4}-\d{2}-\d{2}$/.test(ds||''))return null;const [y,m,d]=ds.split('-').map(Number);const t=new Date(y,m-1,d),n=new Date();n.setHours(0,0,0,0);return Math.round((t-n)/864e5)}
 const ghost=(k,msg)=>`<div class="ghost">${HOMECARDS[k][0]} <b>${HOMECARDS[k][1]}</b><br><span class="note">${msg}</span></div>`;
 function homeCard(k){const L=look(),f=S.set.f,ed=S.edit;
@@ -464,7 +481,10 @@ function homeCard(k){const L=look(),f=S.set.f,ed=S.edit;
   if(k==='announce'){if(ed)return `<div class="card hl"><h2>📣 News</h2><div contenteditable="plaintext-only" data-inline="announce" style="white-space:pre-wrap;min-height:1.5em" aria-label="Announcement">${esc(L.announce)}</div><p class="note" style="margin:6px 0 0">✏️ Tap the words to change them. Leave it empty to hide the card.</p></div>`;
     return L.announce.trim()?`<div class="card hl"><h2>📣 News</h2><p style="margin:0;white-space:pre-wrap">${esc(L.announce)}</p></div>`:''}
   if(k==='prompt'){const q=todaysPrompt();if(!f.letters)return ed?ghost(k,'Turn Letters on in Hub rules.'):'';
-    return q?`<div class="card"><h2>💡 Today's prompt</h2><p style="margin:0 0 12px;font-size:19px">${esc(q)}</p><button class="btn sm yel" data-new="letter" data-prompt="1">✍️ Answer it</button>${ed?'<p class="note" style="margin:8px 0 0">A new one shows each day. Change the list in 🧩 Layout.</p>':''}</div>`:(ed?ghost(k,'Add prompts in 🧩 Layout.'):'')}
+    return q?`<div class="card"><h2>💡 ${L.promptMode==='pin'?'Our prompt':L.promptMode==='visit'?'A prompt for you':"Today's prompt"}</h2><p style="margin:0 0 12px;font-size:19px">${esc(q)}</p><button class="btn sm yel" data-new="letter" data-prompt="1">✍️ Answer it</button>${ed?'<p class="note" style="margin:8px 0 0">A new one shows each day. Change the list in 🧩 Layout.</p>':''}</div>`:(ed?ghost(k,'Add prompts in 🧩 Layout.'):'')}
+  if(k==='quote'){const q=todaysQuote();
+    if(!q.text)return ed?ghost(k,'Add quotes in 🧩 Layout.'):'';
+    return `<div class="card" style="text-align:center;padding:24px 22px"><h2 style="font-size:18px;margin-bottom:8px">🌟 ${L.quoteMode==='pin'?'Our quote':L.quoteMode==='visit'?'A quote for you':'Quote of the day'}</h2><p style="margin:0;font:600 clamp(20px,2.4vw,26px)/1.3 var(--fh),sans-serif;text-wrap:balance">“${esc(q.text)}”</p>${q.who?`<p class="note" style="margin:10px 0 0">— ${esc(q.who)}</p>`:''}${ed?'<p class="note" style="margin:10px 0 0">Change the quotes and how they pick in 🧩 Layout.</p>':''}</div>`}
   if(k==='countdown'){const n=daysUntil(L.countdown.date);
     if(ed)return `<div class="card"><h2>⏳ Countdown</h2><div class="row"><input class="inp" style="flex:2" data-inline="cdName" maxlength="40" value="${esc(L.countdown.name)}" placeholder="Summer break" aria-label="Counting down to"><input class="inp" style="flex:1" type="date" data-inline="cdDate" value="${esc(L.countdown.date)}" aria-label="Date"></div>${n!==null&&n>=0&&L.countdown.name.trim()?`<p style="margin:10px 0 0;text-align:center"><span class="big-num">${n===0?'Today!':n}</span></p>`:'<p class="note" style="margin:8px 0 0">Add a name and a date to show it.</p>'}</div>`;
     if(n===null||n<0||!L.countdown.name.trim())return'';
@@ -624,7 +644,13 @@ function pLayout(){const L=draftLook,R=draftRules;return `
    <label class="f" style="margin-top:10px">✉️ What to call a letter<input id="lkWord" maxlength="20" value="${esc(L.word)}" placeholder="letter, note, journal entry, postcard…"></label></div>
   <div class="pgrp"><h3>🏠 Home cards</h3><p class="note" style="margin:0 0 6px">Or use the yellow bars on each card.</p>
    <div class="olist">${L.home.map((c,i)=>`<div class="orow"><label class="grow" style="display:flex;gap:8px;align-items:center;font-weight:900"><input type="checkbox" data-homeshow="${i}" ${c.show?'checked':''} style="width:20px;height:20px;accent-color:var(--acc)">${HOMECARDS[c.k][0]} ${HOMECARDS[c.k][1]}</label><select class="inp" data-homeside="${i}" style="min-height:38px;padding:4px" aria-label="Where ${HOMECARDS[c.k][1]} goes"><option value="main" ${c.side?'':'selected'}>Main</option><option value="side" ${c.side?'selected':''}>Side</option></select><button class="mv" data-homemv="${i}" data-d="-1" aria-label="Move up">↑</button><button class="mv" data-homemv="${i}" data-d="1" aria-label="Move down">↓</button></div>`).join('')}</div></div>
-  <div class="pgrp"><h3>💡 Journal prompts</h3><label class="f">One per line. A new one shows each day, and "Need an idea?" picks one.<textarea id="lkPrompts" style="min-height:170px">${esc(L.prompts.join('\n'))}</textarea></label></div>`}
+  <div class="pgrp"><h3>🌟 Quote of the day</h3>
+   <div class="seg" style="margin:0 0 8px">${PICKS.map(([k,l])=>`<button data-qmode="${k}" aria-pressed="${L.quoteMode===k}">${l}</button>`).join('')}</div>
+   <label class="f">One per line. Put " — " before who said it, like: Be kind. — Grandma<textarea id="lkQuotes" style="min-height:170px">${esc(L.quotes.join('\n'))}</textarea></label>
+   <div class="row" style="margin-top:6px"><button class="btn sm gh" data-qstart>↺ Starter quotes</button><span class="note">${L.quotes.length} quote${L.quotes.length===1?'':'s'}</span></div></div>
+  <div class="pgrp"><h3>💡 Journal prompts</h3>
+   <div class="seg" style="margin:0 0 8px">${PICKS.map(([k,l])=>`<button data-pmode="${k}" aria-pressed="${L.promptMode===k}">${l}</button>`).join('')}</div>
+   <label class="f">One per line. "Need an idea?" always picks one at random.<textarea id="lkPrompts" style="min-height:170px">${esc(L.prompts.join('\n'))}</textarea></label></div>`}
 function pStickers(){const L=draftLook;return `
   <div class="pgrp"><h3>🖼️ My stickers</h3><p style="margin:0 0 8px">Turn your own pictures into stickers, like a theme in Visuals Studio. They show up everywhere stickers do: on pages, on ${esc(W())}s and as reactions. Pictures with see-through backgrounds (PNG) look best.</p>
    <div class="row"><input class="inp" id="stName" maxlength="24" placeholder="Name, like Our dog" style="flex:1"><label class="btn pri" style="cursor:pointer">＋ Add a picture<input type="file" accept="image/*" id="stFile" hidden></label></div></div>
@@ -752,6 +778,9 @@ document.addEventListener('click',async e=>{const t=e.target.closest('button');i
     else if(t.dataset.hcmv){const col=L.home.find(c=>c.k===t.dataset.hcmv).side,same=L.home.filter(c=>c.side===col),i=same.findIndex(c=>c.k===t.dataset.hcmv),j=i+(+t.dataset.d);if(j>=0&&j<same.length){const a=L.home.indexOf(same[i]),b=L.home.indexOf(same[j]);[L.home[a],L.home[b]]=[L.home[b],L.home[a]]}}
     else if(t.dataset.hcside){const c=L.home.find(c=>c.k===t.dataset.hcside);c.side=!c.side}
     else if(t.dataset.hcshow){const c=L.home.find(c=>c.k===t.dataset.hcshow);c.show=!c.show}
+    else if(t.dataset.qmode)L.quoteMode=t.dataset.qmode;
+    else if(t.dataset.pmode)L.promptMode=t.dataset.pmode;
+    else if('qstart' in t.dataset)L.quotes=[...QUOTES];
     else if(t.dataset.pack)applyPack(t.dataset.pack);
     else if('surprise' in t.dataset)surprise();
     else if(t.dataset.strm!==undefined){const x=L.stickers.splice(+t.dataset.strm,1)[0];L.reacts=L.reacts.filter(r=>r!==x.key);if(!L.reacts.length)L.reacts=['heart']}
@@ -812,14 +841,15 @@ document.addEventListener('input',e=>{const el=e.target;
     else if(el.dataset.lookcol){L[el.dataset.lookcol]=el.value;L.pack=''}
     else if(el.id==='lkLogo')L.logo=el.value;
     else if(el.id==='lkWord')L.word=el.value.trim()||'letter';
-    else if(el.id==='lkPrompts')L.prompts=el.value.split('\n').map(x=>x.trim()).filter(Boolean);
+    else if(el.id==='lkPrompts'){L.prompts=el.value.split('\n').map(x=>x.trim()).filter(Boolean);re=true}
+    else if(el.id==='lkQuotes'){L.quotes=el.value.split('\n').map(x=>x.trim()).filter(Boolean);re=true}
     else if(el.dataset.tablabel!==undefined){L.tabs[+el.dataset.tablabel].label=el.value;tabs()}
     else if(el.dataset.tabemo!==undefined){L.tabs[+el.dataset.tabemo].emoji=el.value;tabs()}
     else if(el.dataset.homeshow!==undefined){L.home[+el.dataset.homeshow].show=el.checked;re=true}
     else if(el.dataset.homeside!==undefined){L.home[+el.dataset.homeside].side=el.value==='side';re=true}
     else if(el.dataset.stname!==undefined)L.stickers[+el.dataset.stname].name=el.value;
     else hit=false;
-    if(hit){applyLook();if(re){$('#view').innerHTML=vHome()}softUpdate();return}}
+    if(hit){applyLook();if(re&&S.tab==='home'){$('#view').innerHTML=vHome()}softUpdate();return}}
   if(draft&&el.dataset.fl!==undefined){draft.faves[+el.dataset.fl].label=el.value;$('#prev').innerHTML=previewCard();return}
   if(draft&&el.dataset.fv!==undefined){draft.faves[+el.dataset.fv].value=el.value;$('#prev').innerHTML=previewCard();return}
   if(!draft)return;if(el.id==='dMood')draft.mood=el.value;if(el.id==='dBio')draft.bio=el.value;if(['dMood','dBio'].includes(el.id))$('#prev').innerHTML=previewCard()});
