@@ -9,7 +9,7 @@ A shared hub where invited people write letters to each other, post photos, reac
 ## Files
 
 - `index.html`: the hub members use.
-- `admin.html`: the admin page. ⭐ Quick start checklist, 👥 People and join requests, ⏳ Approvals, 🎨 Design (opens ✏️ Customize: look, 🔷 shape and size, layout, 👋 Welcome and 🔗 Links cards, 🚪 sign-in message, stickers, packs, 💾 saved looks, 📋 look codes), 📋 Hub rules, 🔗 Share links. Only owners and grown-ups can use it.
+- `admin.html`: the admin console. Only owners and grown-ups can use it.
 - `hub.js` and `hub.css`: the code and styles both pages share.
 - `config.js`: this copy's settings (the web app link, and the member, main and admin links).
 - `apps-script/Code.gs`: the Google Sheet side.
@@ -25,22 +25,28 @@ A shared hub where invited people write letters to each other, post photos, reac
 2. In the sheet's **Members** tab, change the Owner PIN from 1234.
 3. Deploy → New deployment → Web app. Execute as: **Me**. Who has access: **Anyone**. Copy the URL.
 4. Open the site and paste the URL on the setup screen, or put it in `API_URL` at the top of the script in `index.html`.
-5. Add people in Settings → People, or in the Members tab: Name, PIN and Role (owner, grownup or member).
+5. Add people in the admin console, People, or in the Members tab: Name, PIN and Role (owner, grownup or member).
 
 ## Making it yours
 
-It looks and works like [Visuals Studio](https://cap136.github.io/VisualsStudio/): chunky outlines, emoji buttons, yellow for whatever is picked, and you change things by tapping them.
+- **Admin console** (`admin.html`, owners and grown-ups): side navigation with
+  - **Overview**: counts, what needs attention, posts by type, recent activity, most active people.
+  - **People**: join requests, a sortable and searchable table (role, status, joined, posts, replies, reactions, last active), role changes, New PIN, Remove, and a detail panel per person (their stats, recent posts and custom code, with a switch to turn their code off).
+  - **Posts** and **Approvals**: filter by type, author and status, sort any column, open a post as members see it, approve or remove one at a time or in bulk.
+  - **Replies**: every reply with search and remove.
+  - **Design**: opens Customize on the live hub: look, shape and size (corners, outlines, text size, header layout and height), layout, Welcome and Links cards, sign-in message, stickers, packs, saved looks, look codes and the hub's reaction set.
+  - **Quick start** checklist on Overview until the hub is set up.
+  - **Settings**: name, version, features, join code and approval.
+  - **Share links**: member link, main hub, invite message.
+- **Reactions per post**: when someone posts, they pick which reactions their post allows (it starts with the hub's set). They can change it later from the post. Turn this off in Settings, Features.
+- **Custom code on member pages**: on My page, people who code can write HTML, CSS and JavaScript for their own section of their page, with a live preview. It runs in a sandboxed frame with a blank origin and a content security policy, so it cannot read sign-ins, PINs, other people's posts or the rest of the page, and cannot send data out. It can read `GH.page` (their name, about me, feeling, colour, favourites) and `GH.posts` (their own posts). Pictures from other websites only load if "Outside pictures in custom code" is on. Turn the whole feature off in Settings, Features.
+- **Emoji are optional**: the interface uses plain text. To put emoji on the tabs, open Customize, Layout, Tabs and pick "Emoji on tabs".
+- **My home feed** (everyone, on My page): which tab the hub opens on, what types and people show, order, how many, full or compact, replies open or tucked away, New marks, and which Home cards they see.
+- **My page**: colour, banner, stickers, font, favourites, feeling, about me, profile picture, light or dark on their own device.
+- **Videos and voice messages**: recorded in the browser or picked from a file, kept private in Drive and only played inside the hub.
 
-- **✏️ Customize** (owner and grown-ups, top right): the page goes into tap-to-edit. Tap the hub name, tagline, announcement or countdown to change them right there. Each Home card gets a yellow bar to move it up or down, to the other column, or hide it. The side panel has:
-  - **🎨 Look**: theme (Bubblegum, Studio, Lavender, Garden, Ocean, Sunshine, Sleepover), your own colours, font, header pattern or picture, logo, wallpaper, reaction stickers, 🎲 Surprise me.
-  - **🧩 Layout**: tab emojis, names and order, what a letter is called, Home cards, 🌟 Quote of the day and 💡 journal prompts (each can be a new one each day, a surprise every visit, or kept on the first one).
-  - **🖼️ Stickers**: turn your own pictures into stickers for pages, posts and reactions.
-  - **📦 Packs**: ready-made starts (Girls' night, Little girls, Family, Book club, Sleepover, Visuals Studio).
-  Nothing changes for anyone else until you tap **💾 Save for everyone**.
-- **⚙️ Settings**: People (join requests, PINs) and Hub rules (version, sections, join code, approvals).
-- **🏠 My home feed** (everyone, on My page): their own master settings for the hub: which tab it opens on, letters/photos/own posts, everyone or picked people, hide letters to other people, newest or oldest first, how many at a time, full or compact posts, replies shown or tucked away, ✨ New marks since their last visit, and which Home cards they see. Saved to their account, so it follows them to any device.
-- **My page** (everyone): colour, banner pattern or picture, stickers, page font, favourites, feeling, about me, profile picture, light or dark on their own device.
-- **🎥 Videos and 🎤 voice messages**: record right in the browser (camera or microphone) or pick a file. Videos up to 1 minute, voice messages up to 3 minutes. They are kept private in the Drive folder (not shared by link) and only play for people signed in to the hub. Turn each on or off in Hub rules.
-- **Writing a letter**: pick the paper, add up to 3 stickers, or tap 💡 Need an idea? Letters have a 🖨️ Print button.
+## Updating the Apps Script
+
+After a new version of `apps-script/Code.gs`: paste the whole file over Code.gs, then Deploy, Manage deployments, edit (pencil), Version: New version, Deploy. The link stays the same, and new sheet columns are added by themselves.
 
 Everyone signed in can see every post, including letters addressed to one person.

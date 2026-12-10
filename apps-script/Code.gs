@@ -1,5 +1,8 @@
 /**
- * Girls Hub — Apps Script backend (v2.3, 2026-12-09)
+ * Girls Hub — Apps Script backend (v2.5, 2026-12-09)
+ * v2.5: per-post reaction sets, custom code on member pages, admin console actions (roles, bulk, replies).
+ * Updating from an older version: paste this whole file over Code.gs, then Deploy → Manage deployments →
+ * edit (pencil) → Version: New version → Deploy. The new sheet columns are added by themselves.
  * Bound to a Google Sheet. The GitHub page talks to this through the web app URL.
  *
  * SETUP
@@ -23,8 +26,8 @@ function book_() { return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : Spreads
 
 const TABS = {
   Settings: ['Key', 'Value'],
-  Members: ['Id', 'Name', 'PIN', 'Role', 'Color', 'Pattern', 'Stickers', 'Mood', 'Bio', 'PhotoId', 'Token', 'Joined', 'Status', 'MustChange', 'Note', 'BannerId', 'Font', 'Faves', 'Prefs'],
-  Posts: ['Id', 'UserId', 'Kind', 'To', 'Title', 'Text', 'PhotoId', 'Ts', 'Status', 'Paper', 'PostStickers', 'MediaId', 'MediaType', 'MediaSec'],
+  Members: ['Id', 'Name', 'PIN', 'Role', 'Color', 'Pattern', 'Stickers', 'Mood', 'Bio', 'PhotoId', 'Token', 'Joined', 'Status', 'MustChange', 'Note', 'BannerId', 'Font', 'Faves', 'Prefs', 'Code'],
+  Posts: ['Id', 'UserId', 'Kind', 'To', 'Title', 'Text', 'PhotoId', 'Ts', 'Status', 'Paper', 'PostStickers', 'MediaId', 'MediaType', 'MediaSec', 'Reacts'],
   Comments: ['Id', 'PostId', 'UserId', 'Text', 'Ts'],
   Reactions: ['Id', 'PostId', 'UserId', 'Reaction']
 };
@@ -33,7 +36,7 @@ const DEFAULTS = {
   tagline: 'Letters, pictures and pages for each other',
   version: 'friends',
   approval: 'false',
-  features: JSON.stringify({ letters: true, photos: true, video: true, voice: true, pages: true, comments: true, reactions: true, toOne: true }),
+  features: JSON.stringify({ letters: true, photos: true, video: true, voice: true, pages: true, comments: true, reactions: true, toOne: true, postReacts: true, code: true, codeImgs: false }),
   photoFolderId: '',
   joinCode: '',
   look: ''
@@ -111,7 +114,13 @@ function doPost(e) {
       prefs: () => { const j = JSON.stringify(b.prefs && typeof b.prefs === 'object' ? b.prefs : {}); if (j.length > 4000) return { ok: false, error: 'Those settings are too big to save.' }; update_('Members', me.Id, { Prefs: j }); return { ok: true }; },
       upload: () => { need_(admin); if (!b.photo) return { ok: false, error: 'Pick a picture.' }; return { ok: true, photoId: savePhoto_(b.photo, b.what === 'sticker' ? 'sticker' : 'hub look') }; },
       removeMember: () => { need_(admin); need_(b.id !== me.Id); purgeMember_(b.id); return { ok: true }; },
-      leave: () => leave_(me)
+      leave: () => leave_(me),
+      postReacts: () => postReacts_(me, admin, b),
+      code: () => saveCode_(me, b),
+      codeOff: () => { need_(admin); const m = table_('Members').find(r => r.Id === b.id); if (!m) return { ok: false, error: 'Person not found.' }; const c = parse_(m.Code, {}); c.on = false; update_('Members', m.Id, { Code: JSON.stringify(c) }); return { ok: true }; },
+      setRole: () => { need_(admin); return setRole_(me, b); },
+      removeComment: () => removeComment_(me, admin, b),
+      bulk: () => { need_(admin); return bulk_(b); }
     }[b.action];
     if (!fn) return json_({ ok: false, error: 'Unknown action' });
     const out = fn();
@@ -177,7 +186,7 @@ function load_(me, admin) {
   let f = {}; try { f = JSON.parse(s.features || '{}'); } catch (x) {}
   const posts = table_('Posts')
     .filter(p => p.Status !== 'pending' || p.UserId === me.Id || admin)
-    .map(p => ({ id: p.Id, uid: p.UserId, kind: p.Kind, to: p.To || 'all', title: p.Title, text: p.Text, photoId: p.PhotoId, ts: Number(p.Ts) || 0, status: p.Status || 'live', paper: p.Paper || '', media: !!p.MediaId, mediaType: p.MediaType || '', seconds: Number(p.MediaSec) || 0, stickers: String(p.PostStickers || '').split(',').filter(String) }))
+    .map(p => ({ id: p.Id, uid: p.UserId, kind: p.Kind, to: p.To || 'all', title: p.Title, text: p.Text, photoId: p.PhotoId, ts: Number(p.Ts) || 0, status: p.Status || 'live', paper: p.Paper || '', media: !!p.MediaId, mediaType: p.MediaType || '', seconds: Number(p.MediaSec) || 0, stickers: String(p.PostStickers || '').split(',').filter(String), reacts: String(p.Reacts || '').split(',').filter(String) }))
     .sort((a, b) => b.ts - a.ts).slice(0, 300);
   const ids = new Set(posts.map(p => p.id));
   return {
@@ -188,7 +197,7 @@ function load_(me, admin) {
       id: m.Id, name: m.Name, role: m.Role, color: m.Color || '#ff4f8b', pattern: m.Pattern || 'plain',
       stickers: String(m.Stickers || '').split(',').filter(String), mood: m.Mood, bio: m.Bio, photoId: m.PhotoId,
       bannerId: m.BannerId, font: m.Font || '', faves: parse_(m.Faves, []),
-      status: m.Status === 'pending' ? 'pending' : 'active', note: admin ? m.Note : undefined, mustChange: admin ? isTrue_(m.MustChange) : undefined
+      status: m.Status === 'pending' ? 'pending' : 'active', note: admin ? m.Note : undefined, code: parse_(m.Code, undefined), joined: admin ? (new Date(m.Joined).getTime() || 0) : undefined, mustChange: admin ? isTrue_(m.MustChange) : undefined
     })),
     posts: posts,
     comments: table_('Comments').filter(c => ids.has(c.PostId)).map(c => ({ id: c.Id, postId: c.PostId, uid: c.UserId, text: c.Text, ts: Number(c.Ts) || 0 })),
@@ -211,7 +220,7 @@ function newPost_(me, admin, b) {
   append_('Posts', {
     Id: id_(), UserId: me.Id, Kind: kind, To: b.to || 'all',
     Title: clip_(b.title, 80), Text: clip_(b.text, 4000), PhotoId: photoId, Ts: Date.now(),
-    Paper: PAPERS.indexOf(b.paper) >= 0 ? b.paper : '', PostStickers: (b.stickers || []).filter(okSticker_).slice(0, 3).join(','),
+    Reacts: okReacts_(b.reacts), Paper: PAPERS.indexOf(b.paper) >= 0 ? b.paper : '', PostStickers: (b.stickers || []).filter(okSticker_).slice(0, 3).join(','),
     MediaId: media ? media.id : '', MediaType: media ? media.type : '', MediaSec: media ? Math.max(0, Math.min(600, Math.round(Number(b.seconds) || 0))) : '',
     Status: String(s.approval) === 'true' && !admin ? 'pending' : 'live'
   });
@@ -219,6 +228,7 @@ function newPost_(me, admin, b) {
 }
 
 function react_(me, b) {
+  if (!okSticker_(b.r)) return { ok: false, error: 'That reaction is not available.' };
   const rid = b.postId + '__' + me.Id;
   const cur = table_('Reactions').find(r => r.Id === rid);
   if (cur && cur.Reaction === b.r) remove_('Reactions', rid);
@@ -284,6 +294,53 @@ function addMember_(b) {
   const id = id_(), pin = newPin_();
   append_('Members', { Id: id, Name: name, PIN: pin, Role: ['owner', 'grownup', 'member'].indexOf(b.role) >= 0 ? b.role : 'member', Color: '#ff4f8b', Pattern: 'plain', Joined: new Date(), Status: 'active', MustChange: true });
   return { ok: true, pinFor: { id: id, name: name, pin: pin } };
+}
+
+/* ---------- reactions per post, custom code, admin tools ---------- */
+function okReacts_(list) { return (Array.isArray(list) ? list : []).filter(okSticker_).slice(0, 6).join(','); }
+function postReacts_(me, admin, b) {
+  const p = table_('Posts').find(r => r.Id === b.postId);
+  if (!p) return { ok: false, error: 'That post is gone.' };
+  need_(admin || p.UserId === me.Id);
+  update_('Posts', p.Id, { Reacts: okReacts_(b.reacts) });
+  return { ok: true };
+}
+const CODE_MAX = 30000;
+function saveCode_(me, b) {
+  const c = b.code || {};
+  const code = { html: String(c.html || ''), css: String(c.css || ''), js: String(c.js || ''), on: !!c.on };
+  if (code.html.length + code.css.length + code.js.length > CODE_MAX) return { ok: false, error: 'That is over ' + CODE_MAX + ' characters.' };
+  update_('Members', me.Id, { Code: JSON.stringify(code) });
+  return { ok: true };
+}
+function setRole_(me, b) {
+  const roles = ['owner', 'grownup', 'member'];
+  const m = table_('Members').find(r => r.Id === b.id);
+  if (!m) return { ok: false, error: 'Person not found.' };
+  if (m.Id === me.Id) return { ok: false, error: 'You cannot change your own role.' };
+  if (roles.indexOf(b.role) < 0) return { ok: false, error: 'Pick a role.' };
+  if ((b.role === 'owner' || m.Role === 'owner') && me.Role !== 'owner') return { ok: false, error: 'Only an owner can add or remove owners.' };
+  update_('Members', m.Id, { Role: b.role });
+  return { ok: true };
+}
+function removeComment_(me, admin, b) {
+  const c = table_('Comments').find(r => r.Id === b.id);
+  if (!c) return { ok: true };
+  need_(admin || c.UserId === me.Id);
+  remove_('Comments', c.Id);
+  return { ok: true };
+}
+function bulk_(b) {
+  const ids = new Set((Array.isArray(b.ids) ? b.ids : []).map(String));
+  if (b.op === 'approve') { table_('Posts').filter(p => ids.has(String(p.Id)) && p.Status === 'pending').forEach(p => update_('Posts', p.Id, { Status: 'live' })); return { ok: true }; }
+  if (b.op === 'remove') {
+    table_('Posts').filter(p => ids.has(String(p.Id))).forEach(p => { if (p.PhotoId) trashFile_(p.PhotoId); if (p.MediaId) trashFile_(p.MediaId); });
+    keepRows_('Posts', r => !ids.has(String(r.Id)));
+    keepRows_('Comments', r => !ids.has(String(r.PostId)));
+    keepRows_('Reactions', r => !ids.has(String(r.PostId)));
+    return { ok: true };
+  }
+  return { ok: false, error: 'Unknown bulk action.' };
 }
 
 /* ---------- leaving / removing a person ---------- */
