@@ -192,6 +192,8 @@ body.edon .hc{outline:3px dashed color-mix(in srgb,var(--acc) 55%,transparent);o
 [data-size=big] #view,[data-size=big] .top{zoom:1.15}
 [data-head=center] .cover{flex-direction:column;text-align:center;justify-content:center}
 [data-head=center] .cover h1{justify-content:center}
+[data-head=center] .cover-r{position:absolute;top:14px;right:16px;z-index:2}
+@media(max-width:640px){[data-head=center] .cover-r{position:static;align-self:flex-end}}
 [data-headsize=tall] .cover{padding:56px 28px;min-height:230px}
 [data-headsize=short] .cover{padding:12px 18px}[data-headsize=short] .cover h1{font-size:clamp(24px,3.4vw,34px)}[data-headsize=short] .cover p{font-size:15px}
 .shapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
