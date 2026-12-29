@@ -30,7 +30,7 @@ const THEMES={
   sleepover:{name:'Sleepover',acc:'#b06cff',bg1:'#1b1430',bg2:'#2b1838',card:'#2a2046',ink:'#f3ecff',mute:'#b9a8dd',line:'#4a3d70',soft:'#32285a',mint:'#ffd166',dark:true}
 };
 const NIGHT={bg1:'#1d1924',bg2:'#2a2233',card:'#25212c',ink:'#f4f0f7',mute:'#b8afc4',line:'#4a4256',soft:'#2f2a37'};
-const FONTS={playful:{n:'Playful',h:'Fredoka',b:'Nunito'},handwritten:{n:'Handwritten',h:'Patrick Hand',b:'Patrick Hand'},bubbly:{n:'Bubbly',h:'Baloo 2',b:'Baloo 2'},clean:{n:'Clean',h:'Inter',b:'Inter'},storybook:{n:'Storybook',h:'Lora',b:'Nunito'}};
+const FONTS={playful:{n:'Playful',h:'Fredoka',b:'Nunito'},handwritten:{n:'Handwritten',h:'Patrick Hand',b:'Patrick Hand'},caitlin:{n:'Caitlin Handwriting',h:'Caitlin Handwriting',b:'Caitlin Handwriting'},bubbly:{n:'Bubbly',h:'Baloo 2',b:'Baloo 2'},clean:{n:'Clean',h:'Inter',b:'Inter'},storybook:{n:'Storybook',h:'Lora',b:'Nunito'}};
 const HOMECARDS={welcome:['','Welcome'],links:['','Links'],share:['','Share something'],announce:['','Announcement'],quote:['','Quote of the day'],prompt:['','Journal prompt'],countdown:['','Countdown'],feed:['','Newest posts'],who:['',"Who's here"],about:['','About this hub']};
 const TAB_DEF=[{k:'home',emoji:'',label:'Home'},{k:'letters',emoji:'',label:'Letters'},{k:'photos',emoji:'',label:'Photos'},{k:'pages',emoji:'',label:'Pages'},{k:'books',emoji:'',label:'Cookbooks'},{k:'mine',emoji:'',label:'My page'}];
 const PROMPTS={
@@ -980,7 +980,7 @@ const CB_THEMES={
   garden:{n:'Garden party',e:'🌷',paper:'floral',font:'Lora',head:'Caveat',accent:'#3f8f6b',bg:'#a7d3b5',ink:'#24352c'},
   bistro:{n:'Chalkboard bistro',e:'🍷',paper:'chalk',font:'Patrick Hand',head:'Permanent Marker',accent:'#f2c14e',bg:'#1d2421',ink:'#f3f1e8'}};
 const CB_PAPERS=[['cream','Cream'],['white','White'],['kraft','Kraft'],['lined','Lined'],['grid','Grid'],['dots','Dots'],['linen','Linen'],['card','Recipe card'],['floral','Floral'],['gingham','Gingham'],['chalk','Chalkboard']];
-const CB_FONTS=['Lora','Playfair Display','Nunito','Fredoka','Kalam','Caveat','Patrick Hand','Amatic SC','Special Elite','Baloo 2','Permanent Marker'];
+const CB_FONTS=['Lora','Playfair Display','Nunito','Fredoka','Kalam','Caveat','Patrick Hand','Caitlin Handwriting','Amatic SC','Special Elite','Baloo 2','Permanent Marker'];
 const CB_PRIV={private:['🔒','Just me','Only you can see it.'],helpers:['👯','Me + people I pick','You and the people you pick can see it and add or change recipes.'],hub:['🌍','Published to the hub','Everyone in the hub can read it. People you pick can still help.']};
 const CB_EMOJI='📖 🍪 🧁 🎂 🍰 🥧 🍝 🍲 🥗 🍕 🌮 🥞 🍓 🍋 🍎 🥑 ☕ 🫖 🎄 🎃 🌷 💜 💕 ⭐'.split(' ');
 
@@ -1178,3 +1178,6 @@ var cbWant=false;if(location.hash==='#books'&&MODE!=='admin'){cbWant=true;S.tab=
 if(S.tab==='books')render();
 
 }
+
+/* Caitlin Handwriting: her own font, in fonts/ */
+;(()=>{const s=document.currentScript,st=document.createElement("style");st.textContent='@font-face{font-family:"Caitlin Handwriting";font-display:swap;src:url("'+new URL("fonts/caitlin-handwriting.woff2",(s&&s.src)||location.href).href+'") format("woff2")}';document.head.appendChild(st)})();

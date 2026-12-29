@@ -30,7 +30,7 @@ const THEMES={
   sleepover:{name:'Sleepover',acc:'#b06cff',bg1:'#1b1430',bg2:'#2b1838',card:'#2a2046',ink:'#f3ecff',mute:'#b9a8dd',line:'#4a3d70',soft:'#32285a',mint:'#ffd166',dark:true}
 };
 const NIGHT={bg1:'#1d1924',bg2:'#2a2233',card:'#25212c',ink:'#f4f0f7',mute:'#b8afc4',line:'#4a4256',soft:'#2f2a37'};
-const FONTS={playful:{n:'Playful',h:'Fredoka',b:'Nunito'},handwritten:{n:'Handwritten',h:'Patrick Hand',b:'Patrick Hand'},bubbly:{n:'Bubbly',h:'Baloo 2',b:'Baloo 2'},clean:{n:'Clean',h:'Inter',b:'Inter'},storybook:{n:'Storybook',h:'Lora',b:'Nunito'}};
+const FONTS={playful:{n:'Playful',h:'Fredoka',b:'Nunito'},handwritten:{n:'Handwritten',h:'Patrick Hand',b:'Patrick Hand'},caitlin:{n:'Caitlin Handwriting',h:'Caitlin Handwriting',b:'Caitlin Handwriting'},bubbly:{n:'Bubbly',h:'Baloo 2',b:'Baloo 2'},clean:{n:'Clean',h:'Inter',b:'Inter'},storybook:{n:'Storybook',h:'Lora',b:'Nunito'}};
 const HOMECARDS={share:['✍️','Share something'],announce:['📣','Announcement'],quote:['🌟','Quote of the day'],prompt:['💡','Journal prompt'],countdown:['⏳','Countdown'],feed:['📰','Newest posts'],who:['👋',"Who's here"],about:['ℹ️','About this hub']};
 const TAB_DEF=[{k:'home',emoji:'🏠',label:'Home'},{k:'letters',emoji:'💌',label:'Letters'},{k:'photos',emoji:'📸',label:'Photos'},{k:'pages',emoji:'🎀',label:'Pages'},{k:'mine',emoji:'✨',label:'My page'}];
 const PROMPTS={
@@ -730,3 +730,6 @@ else{render();note('⏳ Loading your hub…',true);api('load').then(j=>{take(j);
 setInterval(refresh,45000);
 document.addEventListener('visibilitychange',refresh);
 }
+
+/* Caitlin Handwriting: her own font, in fonts/ */
+;(()=>{const s=document.currentScript,st=document.createElement("style");st.textContent='@font-face{font-family:"Caitlin Handwriting";font-display:swap;src:url("'+new URL("../fonts/caitlin-handwriting.woff2",(s&&s.src)||location.href).href+'") format("woff2")}';document.head.appendChild(st)})();
